@@ -1,0 +1,6 @@
+# `vercel deploy` uploads the working folder and ignores .gitignore: keep private data out.
+# Extracted WordPress content, including private posts and password hashes. The site reads Neon.
+.data
+.data-*
+# Credentials pulled by `vercel env pull`.
+.env*
