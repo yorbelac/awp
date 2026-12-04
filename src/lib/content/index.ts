@@ -1,6 +1,5 @@
 /**
- * Read side of the site's content. Every page gets its data from here, so moving content from
- * .data/site.json into the database later only changes loadSite() and nothing else.
+ * Read side of the site's content. Every page gets its data from here, through loadSite().
  *
  * Visibility follows WordPress: only "publish" posts and pages are public. Private posts and
  * drafts are never returned. Password-protected posts are listed with no excerpt (WordPress
@@ -9,15 +8,26 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cacheLife, cacheTag } from "next/cache";
+import { loadFromDatabase } from "./db";
 import { localYearMonth, themeExcerpt } from "./format";
 import type { Author, Comment, CommentNode, Media, Post, PostQuery, SiteData, Term } from "./types";
 
 export type { Author, Comment, CommentNode, Media, Post, PostQuery, Settings, Term } from "./types";
 
+/**
+ * All content, cached until the "content" tag is revalidated (call revalidateTag("content")
+ * after changing anything in the database).
+ *
+ * Reads Postgres when DATABASE_URL is set. Without it, local development falls back to
+ * .data/site.json (scripts/extract.mjs); on Vercel a missing DATABASE_URL is an error.
+ */
 async function loadSite(): Promise<SiteData> {
   "use cache";
   cacheLife("max");
   cacheTag("content");
+  const url = process.env.DATABASE_URL;
+  if (url) return loadFromDatabase(url);
+  if (process.env.VERCEL) throw new Error("DATABASE_URL is not set: connect the Neon database to this project.");
   const file = join(process.cwd(), ".data", "site.json");
   return JSON.parse(await readFile(file, "utf8")) as SiteData;
 }

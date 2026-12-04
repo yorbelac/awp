@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { commentsLabel, getAuthors, getCategories, getCategoryPath, getMedia, getSettings, type PostSummary } from "@/lib/content";
 import { displayTitleHtml, formatDate, isoLocal } from "@/lib/content/format";
 import { Fa, Line } from "./icons";
@@ -16,7 +17,8 @@ export async function PostMeta({
 }) {
   const [settings, authors, categories] = await Promise.all([getSettings(), getAuthors(), getCategories()]);
   const author = authors.find((a) => a.id === post.authorId);
-  const cats = post.categories.map((s) => categories.find((c) => c.slug === s)).filter((c) => !!c);
+  // Listed by name, as WordPress does (the term lists are already sorted by name).
+  const cats = categories.filter((c) => post.categories.includes(c.slug));
   const catPaths = await Promise.all(cats.map((c) => getCategoryPath(c.slug)));
   const showComments = !post.isProtected && (post.commentStatus === "open" || post.commentCount > 0);
 
@@ -44,17 +46,24 @@ export async function PostMeta({
         <li className="meta-cat">
           <span className="screen-reader-text">Post category:</span>
           <Line name="folder" />
+          {/* The theme writes " / " between categories on a single post and "/" in lists. */}
           {cats.map((c, i) => (
-            <span key={c.slug}>
-              {i > 0 && (
-                <span className="owp-sep" aria-hidden="true">
-                  /
-                </span>
-              )}
+            <Fragment key={c.slug}>
+              {i > 0 &&
+                (variant === "ospm" ? (
+                  <>
+                    {" "}
+                    <span className="owp-sep">/</span>{" "}
+                  </>
+                ) : (
+                  <span className="owp-sep" aria-hidden="true">
+                    /
+                  </span>
+                ))}
               <Link href={`/category/${catPaths[i].join("/")}/`} rel="category tag">
                 {c.name}
               </Link>
-            </span>
+            </Fragment>
           ))}
         </li>
       )}

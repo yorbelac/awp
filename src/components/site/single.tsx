@@ -170,7 +170,7 @@ async function Related({ post }: { post: Post }) {
 /** A single blog post, laid out like the theme's single post template. */
 export async function SinglePost({ post }: { post: Post }) {
   const [media, tags, commentCount] = await Promise.all([getMedia(post.featuredMediaId), getTags(), countComments(post.id)]);
-  const postTags = post.tags.map((s) => tags.find((t) => t.slug === s)).filter((t) => !!t);
+  const postTags = tags.filter((t) => post.tags.includes(t.slug)); // by name, as WordPress lists them
   return (
     <article id={`post-${post.id}`}>
       {media?.path && (

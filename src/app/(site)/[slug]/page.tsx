@@ -17,8 +17,8 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
   if (/^\d{4}$/.test(slug)) return dateTitle(slug);
   const entry = await getEntry(slug);
   if (!entry) return { title: "Page not found" };
-  const title = htmlToText(entry.titleHtml);
-  return { title: entry.passwordHash ? `Protected: ${title}` : title };
+  // WordPress puts "Protected:" on the page heading but not in the browser tab title.
+  return { title: htmlToText(entry.titleHtml) };
 }
 
 async function Entry({ params }: { params: PageProps<"/[slug]">["params"] }) {
