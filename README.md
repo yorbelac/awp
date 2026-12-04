@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Amanda Warrior Princess
 
-## Getting Started
+The website at amandawarriorprincess.com, moved off WordPress into a Next.js app. It looks and
+reads the same as the WordPress site did (OceanWP theme), keeps every post, page, image and URL,
+and stores its content in Postgres (Neon) and its media in Vercel Blob.
 
-First, run the development server:
+This is not a WordPress rebuild: there is no wp-admin. Editing tools will be added over time, and
+`/admin` will hold the setup guide (Launchpad) for running your own copy.
+
+## How it fits together
+
+| Part | Where |
+| --- | --- |
+| Pages and layout (the theme, rebuilt) | `src/app/(site)/`, `src/components/site/` |
+| Theme styles, copied from WordPress unchanged | `src/styles/wp/` (don't edit; overrides go in `src/styles/site.css`) |
+| Reading content | `src/lib/content/` — everything goes through `loadSite()` in `index.ts` |
+| Database tables | `scripts/db/schema.sql` |
+| Password-protected posts | `src/lib/post-password.ts`, `src/app/(site)/actions.ts` |
+
+- **Content** is loaded whole in one cached query (`src/lib/content/db.ts`); the site is small.
+  After changing content in the database, call `revalidateTag("content")` so pages update.
+- **Media** keeps its WordPress paths (`/wp-content/uploads/2025/04/photo.jpg`). `next.config.ts`
+  forwards those URLs to the Blob store named by `MEDIA_ORIGIN`.
+- **Privacy** follows WordPress: only published posts and pages are public. Private posts and
+  drafts are stored but never shown. Password-protected posts show a password form; the
+  passwords themselves are stored only as hashes.
+- **Comments** are kept and shown read-only. Comments are closed.
+
+## Environment variables
+
+Pulled into `.env.local` with `vercel env pull .env.local`.
+
+| Name | What it is |
+| --- | --- |
+| `DATABASE_URL` | Neon Postgres (set by the Neon integration) |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob (set when the store is connected) |
+| `MEDIA_ORIGIN` | The Blob store's public address, e.g. `https://<id>.public.blob.vercel-storage.com` |
+| `POST_PASSWORD_SECRET` | Long random string that signs the "unlocked" cookie for protected posts. **Required in production.** |
+
+Without `DATABASE_URL`, local development reads `.data/site.json` instead (see below). On Vercel a
+missing `DATABASE_URL` is an error, so a misconfigured deployment can't show an empty site.
+
+## Running it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+vercel env pull .env.local
+npm run dev          # http://localhost:3000
+npm run build        # production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Moving the content from WordPress (repeatable)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Everything is read-only on the WordPress side.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Back up WordPress** (database, export, uploads, theme) into a folder outside this repo:
+   `scripts/wp/pull.sh` — see the comments at its top for the SSH settings it needs.
+2. **Extract** the backup into `.data/site.json` (gitignored: it contains private posts):
+   `node scripts/extract.mjs <backup folder>`
+3. **Media → Blob:** `node --env-file=.env.local scripts/upload-media.mjs <backup>/extracted/wp-content/uploads`
+   Copies the year folders only. Re-runs skip files already uploaded. Prints the `MEDIA_ORIGIN` to set.
+4. **Content → Postgres:** `node --env-file=.env.local scripts/import-content.mjs`
+   Creates the tables and imports in one transaction. It refuses to run on a database that already
+   has posts, so edits made since can't be overwritten by accident; `--replace` wipes and re-imports.
 
-## Learn More
+`node scripts/check-excerpts.ts` checks the rebuilt excerpts against WordPress's own.
 
-To learn more about Next.js, take a look at the following resources:
+## Never commit
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`.data/` (private posts), `.env*` (credentials), and any WordPress backup.
