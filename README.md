@@ -36,6 +36,7 @@ Pulled into `.env.local` with `vercel env pull .env.local`.
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob (set when the store is connected) |
 | `MEDIA_ORIGIN` | The Blob store's public address, e.g. `https://<id>.public.blob.vercel-storage.com` |
 | `POST_PASSWORD_SECRET` | Long random string that signs the "unlocked" cookie for protected posts. **Required in production.** |
+| `ALLOW_INDEXING` | `true` lets search engines index the site. Unset (the default), every response carries `X-Robots-Tag: noindex, nofollow`. See the launch checklist. |
 
 Without `DATABASE_URL`, local development reads `.data/site.json` instead (see below). On Vercel a
 missing `DATABASE_URL` is an error, so a misconfigured deployment can't show an empty site.
@@ -64,6 +65,15 @@ Everything is read-only on the WordPress side.
    has posts, so edits made since can't be overwritten by accident; `--replace` wipes and re-imports.
 
 `node scripts/check-excerpts.ts` checks the rebuilt excerpts against WordPress's own.
+
+## Launch checklist (after hand-off)
+
+While the site is being built it tells search engines to stay away, so this copy doesn't compete
+with the live WordPress site. Once amandawarriorprincess.com points at this site:
+
+- [ ] **Turn search indexing back on:** in Vercel → Project → Settings → Environment Variables, add
+      `ALLOW_INDEXING` = `true` for **Production only**, then redeploy. Check with
+      `curl -sI https://amandawarriorprincess.com/ | grep -i x-robots-tag` (it should print nothing).
 
 ## Never commit
 

@@ -2,10 +2,17 @@ import type { NextConfig } from "next";
 
 /**
  * Where /wp-content/uploads/* is served from. Content keeps WordPress's media paths, so old
- * image links keep working; this points them at the current media storage.
- * While we're still comparing designs it's the original WordPress site.
+ * image links keep working; this points them at the Vercel Blob store (set MEDIA_ORIGIN).
+ * Without it, images come from the original WordPress site.
  */
 const MEDIA_ORIGIN = process.env.MEDIA_ORIGIN ?? "https://amandawarriorprincess.com";
+
+/**
+ * Search engines are told not to index the site unless ALLOW_INDEXING is "true". This keeps the
+ * copy that's being built from competing with the live site in search results. Set it to "true"
+ * in Production only once this site has taken over amandawarriorprincess.com.
+ */
+const ALLOW_INDEXING = process.env.ALLOW_INDEXING === "true";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -19,6 +26,9 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async headers() {
+    return ALLOW_INDEXING ? [] : [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }];
   },
   async rewrites() {
     return {
