@@ -1,0 +1,20 @@
+/*
+ * Small fixes on top of the vendored WordPress/OceanWP CSS (src/styles/wp/). Keep this short:
+ * anything here is a deliberate difference from the original site.
+ */
+
+/* Inline SVG stand-ins for the theme's Font Awesome glyphs. */
+.fa-svg {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+
+/* WordPress prints these per-page; the values are the same everywhere on this site. */
+.wp-block-gallery[class*="wp-block-gallery-"] {
+  --wp--style--unstable-gallery-gap: var(--wp--style--gallery-gap-default, var(--gallery-block--gutter-size, var(--wp--style--block-gap, 0.5em)));
+}
+.wp-container-core-columns-is-layout-8f761849 {
+  flex-wrap: nowrap;
+}
