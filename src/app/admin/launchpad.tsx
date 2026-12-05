@@ -21,11 +21,14 @@ export function Launchpad({ playbookPath }: { playbookPath: string }) {
   const origin = useSyncExternalStore(subscribe, getOrigin, getServerOrigin);
   const [ai, setAi] = useState<Ai | null>(null);
   const [os, setOs] = useState<Os>("windows");
+  // Chose "Neither": Claude through the referral link, which comes with a free week, so no upgrade prompt.
+  const [trial, setTrial] = useState(false);
 
   useEffect(() => {
     const savedAi = localStorage.getItem("launchpad-ai");
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read the browser's saved choices once
     if (savedAi === "claude" || savedAi === "codex") setAi(savedAi);
+    setTrial(savedAi === "claude" && localStorage.getItem("launchpad-trial") === "1");
     setOs(/Mac/i.test(navigator.userAgent) ? "mac" : "windows");
   }, []);
 
@@ -35,9 +38,11 @@ export function Launchpad({ playbookPath }: { playbookPath: string }) {
     if (root) root.dataset.ai = ai ?? "claude";
   }, [ai]);
 
-  const chooseAi = (a: Ai) => {
+  const chooseAi = (a: Ai, viaTrial = false) => {
     localStorage.setItem("launchpad-ai", a);
+    localStorage.setItem("launchpad-trial", viaTrial ? "1" : "0");
     setAi(a);
+    setTrial(viaTrial);
   };
 
   const site = origin.replace(/^https?:\/\//, "");
@@ -49,12 +54,27 @@ export function Launchpad({ playbookPath }: { playbookPath: string }) {
 
   const steps: Step[] = [];
   if (ai === "claude") {
-    steps.push({
-      title: "Your Claude account",
-      time: "3 min",
-      body: <p>New to Claude? Sign up with your email or Google account.</p>,
-      action: <Go href="https://claude.ai/upgrade">Open claude.ai</Go>,
-    });
+    steps.push(
+      trial
+        ? {
+            title: "Your free week of Claude",
+            time: "3 min",
+            body: (
+              <p>
+                Sign up in the Claude tab that opened (or use the button below) with your email or Google account. This
+                link comes with a{" "}
+                <B>free week of Claude Pro</B>, so there&apos;s nothing to pay today.
+              </p>
+            ),
+            action: <Go href={CLAUDE_REFERRAL}>Open your free week</Go>,
+          }
+        : {
+            title: "Your Claude account",
+            time: "3 min",
+            body: <p>New to Claude? Sign up with your email or Google account.</p>,
+            action: <Go href="https://claude.ai/upgrade">Open claude.ai</Go>,
+          },
+    );
     steps.push({
       title: "Install Claude Desktop",
       time: "3 min",
@@ -154,21 +174,20 @@ export function Launchpad({ playbookPath }: { playbookPath: string }) {
 
   return (
     <div className="space-y-20">
-      <header className="build-in">
+      <header id="start" className="build-in scroll-mt-12">
         <Badge>Launchpad · {site || "your website"}</Badge>
         <h1 className={`${heading} mt-6 text-[clamp(2.8rem,8vw,5.5rem)]`}>
-          Change your website by <G>just asking</G>.
+          Follow these steps. <G>Go slow</G>.
         </h1>
         <p className="mt-6 max-w-[46ch] text-[clamp(1.1rem,2vw,1.4rem)] leading-relaxed text-deck-fg-2">
-          In about 30 minutes, an AI assistant will be set up on your computer. After that, you tell it what you want in
-          plain English, and it does the technical work.
+          This sequence will connect your AI assistant to your website so you can change it just by asking. It takes a few minutes to set up, but you only do it once.
         </p>
       </header>
 
       <section>
-        <h2 className={`${heading} text-[clamp(1.8rem,4vw,2.75rem)]`}>Which do you pay for already?</h2>
-        <p className="mt-3 text-lg text-deck-fg-2">Either works. If you pay for neither, choose Claude.</p>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <h2 className={`${heading} text-[clamp(1.8rem,4vw,2.75rem)]`}>Select which service you pay for.</h2>
+        <p className="mt-3 text-lg text-deck-fg-2">Either works, but if you only have free accounts choose 'neither'.</p>
+        <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
           <BigChoice
             on={ai === "claude"}
             onClick={() => chooseAi("claude")}
@@ -189,6 +208,7 @@ export function Launchpad({ playbookPath }: { playbookPath: string }) {
               </>
             }
           />
+          <NeitherChoice onPicked={() => chooseAi("claude", true)} />
         </div>
         {ai && (
           <div className="mt-5 flex flex-wrap items-center gap-2 text-deck-fg-2">
@@ -282,6 +302,50 @@ function BigChoice({ on, onClick, title, note }: { on: boolean; onClick: () => v
         {title}
       </span>
       <span className="mt-2 block text-deck-fg-2">{note}</span>
+    </button>
+  );
+}
+
+const CLAUDE_REFERRAL = "https://claude.ai/referral/I_W_sl383Q?s=claude_ai";
+
+/** For owners with no paid AI plan yet: a short spinner, then Claude's sign-up in a new tab. */
+function NeitherChoice({ onPicked }: { onPicked: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const box =
+    "grid min-h-[5.5rem] place-items-center rounded-3xl border border-deck-border bg-deck-panel px-6 py-4 backdrop-blur-xl sm:min-w-[8.5rem]";
+
+  if (blocked) {
+    return (
+      <a href={CLAUDE_REFERRAL} target="_blank" rel="noreferrer" className={`${box} font-semibold text-deck-accent underline`}>
+        Open Claude
+      </a>
+    );
+  }
+  if (busy) {
+    return (
+      <div className={box} role="status" aria-label="Opening Claude">
+        <span className="h-7 w-7 animate-spin rounded-full border-[3px] border-deck-border border-t-deck-accent" />
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setBusy(true);
+        setTimeout(() => {
+          const tab = window.open(CLAUDE_REFERRAL, "_blank");
+          if (tab) tab.opener = null;
+          else setBlocked(true); // a popup blocker stopped it: offer a plain link instead
+          setBusy(false);
+          onPicked();
+        }, 500);
+      }}
+      className={`${box} text-center transition hover:-translate-y-0.5 hover:bg-deck-panel-2`}
+    >
+      <span className="block text-xl font-semibold tracking-tight text-deck-fg">Neither</span>
+      <span className="mt-1 block text-sm text-deck-fg-3">No paid plan yet</span>
     </button>
   );
 }

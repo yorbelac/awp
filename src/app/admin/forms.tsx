@@ -22,21 +22,40 @@ function Message({ state }: { state: FormState }) {
 export function SignInForm() {
   const [state, action, pending] = useActionState(signIn, null);
   return (
-    <form action={action} className="mt-8 space-y-4">
-      <input
-        name="password"
-        type="password"
-        aria-label="Password"
-        placeholder="Password"
-        autoComplete="current-password"
-        required
-        className={textInput}
-      />
-      <button className={`${primaryButton} w-full text-lg`} disabled={pending}>
-        {pending ? "Checking…" : "Open the Launchpad →"}
-      </button>
+    <form action={action}>
+      <div className="flex gap-3">
+        <input
+          name="password"
+          type="password"
+          aria-label="Password"
+          placeholder="Password"
+          autoComplete="current-password"
+          required
+          className={`${textInput} min-w-0 flex-1`}
+        />
+        <button
+          className={`${primaryButton} shrink-0 px-4`}
+          disabled={pending}
+          aria-label={pending ? "Checking…" : "Sign in"}
+          title="Sign in"
+        >
+          <KeyIcon />
+        </button>
+      </div>
       <Message state={state} />
     </form>
+  );
+}
+
+function KeyIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor">
+      {/* A solid house key: round head with a hole, blade with two teeth. */}
+      <path
+        fillRule="evenodd"
+        d="M11.62 10H21l1.75 2L21 14h-1v2h-1.5v-2h-2v1.5H15V14h-3.38A5.5 5.5 0 1 1 11.62 10ZM6.5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"
+      />
+    </svg>
   );
 }
 

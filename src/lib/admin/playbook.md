@@ -132,7 +132,7 @@ owner can and can't do because of it.
 
 ## Phase 0: Say hello and look around
 
-1. Greet them warmly in two or three sentences. Tell them it takes about 30 minutes, that you'll do the work, and
+1. Greet them warmly in two or three sentences. Tell them it takes under an hour, that you'll do the work, and
    that you'll stop whenever you need a click from them. Teach the screenshot shortcut now (see above).
 2. Detect the OS (`uname -s`; Git Bash on Windows reports `MINGW…`) and what's already installed: `git --version`,
    `node --version`, `gh --version`. Ask which browser they normally use (see "Their browser" above). Windows always

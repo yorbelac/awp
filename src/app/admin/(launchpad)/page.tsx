@@ -31,13 +31,6 @@ async function Gate() {
   if (!(await isAdmin())) {
     return (
       <Centered>
-        <Badge>Launchpad</Badge>
-        <h1 className={`${heading} mt-6 text-[clamp(2.4rem,6vw,4rem)]`}>
-          Your <G>Launchpad</G>.
-        </h1>
-        <p className="mt-4 text-lg leading-relaxed text-deck-fg-2">
-          Type the password from the message you were sent. You only need to do this once on this computer.
-        </p>
         <div className="w-full">
           <SignInForm />
         </div>
@@ -47,6 +40,8 @@ async function Gate() {
 
   return (
     <div className="space-y-20">
+      <Opening />
+
       {/* No link to the control room here: the owner gets it only after their AI assistant has given them their
           own sign-in (AGENTS.md, "First job when the owner takes over"). */}
       <Launchpad playbookPath={`/admin/playbook/${adminKey("playbook")}/`} />
@@ -88,6 +83,32 @@ async function Gate() {
         <button className="text-sm text-deck-fg-3 underline underline-offset-4 hover:text-deck-fg">Sign out</button>
       </form>
     </div>
+  );
+}
+
+/** The first thing seen after signing in: one full-screen slide, then the Launchpad below it. */
+function Opening() {
+  return (
+    <section className="build-in -mt-12 flex min-h-[100svh] flex-col justify-center py-16 sm:-mt-20">
+      <blockquote
+        className={`${heading} max-w-[30ch] text-[clamp(1.7rem,3.6vw,2.75rem)] leading-[1.2] tracking-[-0.025em]`}
+      >
+        &ldquo;In the world of AI, when primary access to every tool, interface, and service provider is accomplished
+        in plain language, the masters will be those with the greatest vocabularies and capacity to articulate. This
+        world will be most beautiful to the <G>readers</G>, and most governed by the <G>writers</G>.&rdquo;
+      </blockquote>
+      <p className="mt-10 max-w-[60ch] border-l-2 border-deck-accent pl-4 text-base leading-relaxed text-deck-fg-3">
+        The following process will take under 1 hour, and requires that you be on a home computer (not a phone). Some
+        parts of it will challenge you, but patience and diligence will deliver you to the end intact.
+      </p>
+      <a
+        href="#start"
+        aria-label="Begin"
+        className="mt-16 self-center text-2xl text-deck-fg-3 transition hover:text-deck-fg motion-safe:animate-bounce"
+      >
+        ↓
+      </a>
+    </section>
   );
 }
 
