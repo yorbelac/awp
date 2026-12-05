@@ -369,3 +369,7 @@ Changes reach the live website when you push them to GitHub: Vercel (the host) b
 3. Suggest a first request, for example: *"Try telling me: 'Change the photo at the top of my home page' or 'Write a
    new blog post from these notes', and I'll show you here first, then put it live when you say so."*
 4. Tick item 10 in both progress files, commit and push `launchpad/progress.md`, and congratulate them. 🎉
+5. **Don't stop there.** Tell them: *"One last thing, and it's important: the Launchpad page is still opened by the
+   password you were sent, which someone else knows. Let's give you your own sign-in, with your email and a password
+   only you know."* Then follow "First job after setup: real sign-in for the owner" in the project's `AGENTS.md`. It
+   comes before anything else they ask for.

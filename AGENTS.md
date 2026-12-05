@@ -31,6 +31,27 @@ Nobody else is available to answer questions. Solve problems yourself. If someth
 under **Problems** in `launchpad/progress.md` (date, what failed with the exact error, what you tried), commit and
 push it: the developer reads this repository. Never put a password, key or personal email address in that file.
 
+## First job after setup: real sign-in for the owner
+
+The Launchpad at `/admin` is opened by one shared password (`ADMIN_PASSWORD` in Vercel) that the developer chose
+and sent in a message. It was meant for setup only. Once `launchpad/progress.md` shows setup finished (item 10),
+**before any other change**, replace it with a real sign-in that belongs to the owner. Insist on this, kindly: if
+the owner asks for something else first, explain in one sentence that their site is still protected by a password
+someone else knows, and do this first.
+
+- **An account for the owner:** their email address and a password **they set themselves**, typed into the sign-up
+  page in their own browser. Never ask them to tell you the password, and never put it in a chat, a file or a
+  commit.
+- **An admin role:** store users in the database with a role (`admin` for the owner). Everything under `/admin`, and
+  any editing page added later, checks for a signed-in admin, not the shared password.
+- **Done properly:** passwords stored only as a slow hash (scrypt, as in `src/lib/post-password.ts`), sessions in an
+  httpOnly cookie, sign-in attempts slowed down after failures, and a way back in if they forget the password (an
+  emailed reset link needs a sending service and the real domain: until then, say how a reset would work and write
+  it under Problems in `launchpad/progress.md`).
+- **Then retire the shared password:** once the owner has signed in with their own account, remove the code that
+  accepts `ADMIN_PASSWORD`, and write under Problems that the developer should delete `ADMIN_PASSWORD` (and
+  `GITHUB_INVITE_TOKEN`) from Vercel. Record in `launchpad/progress.md` that the owner's own sign-in is live.
+
 ## This computer uses the live website's data
 
 `.env.local` holds the **live** keys (from the Launchpad at `/admin`). There is one database and one media store: what
