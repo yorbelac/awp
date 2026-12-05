@@ -17,13 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: s.title, template: `%s – ${s.title}` },
     description: s.tagline || undefined,
     robots: { "max-image-preview": "large" },
-    icons: {
-      icon: [
-        { url: "/wp-content/uploads/2025/02/MG_3580-2-150x150.jpg", sizes: "32x32" },
-        { url: "/wp-content/uploads/2025/02/MG_3580-2-scaled.jpg", sizes: "192x192" },
-      ],
-      apple: "/wp-content/uploads/2025/02/MG_3580-2-scaled.jpg",
-    },
+    // Chosen in /admin → Settings → Site icon.
+    icons: s.siteIcon ? { icon: s.siteIcon, apple: s.siteIcon } : undefined,
   };
 }
 

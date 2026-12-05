@@ -11,7 +11,8 @@ const iso = (col: string) => `to_char(${col} at time zone 'UTC', 'YYYY-MM-DD"T"H
 
 const QUERY = `
 select json_build_object(
-  'settings', (select coalesce(json_object_agg(key, value), '{}') from settings),
+  -- Milo's settings hold its private instructions: they never go into the site's content.
+  'settings', (select coalesce(json_object_agg(key, value), '{}') from settings where key <> 'milo'),
   'authors', (select coalesce(json_agg(json_build_object(
       'id', id, 'name', name, 'slug', slug, 'description', description, 'avatar', avatar) order by id), '[]') from authors),
   'categories', (select coalesce(json_agg(json_build_object(
@@ -22,7 +23,7 @@ select json_build_object(
     from terms where taxonomy = 'tag'),
   'media', (select coalesce(json_agg(json_build_object(
       'id', id, 'path', path, 'mime', mime, 'title', title, 'caption', caption, 'alt', alt, 'width', width, 'height', height,
-      'sizes', sizes, 'parentId', parent_id, 'date', ${iso("date")}) order by id), '[]') from media),
+      'sizes', sizes, 'parentId', parent_id, 'date', ${iso("date")}, 'variants', variants) order by id), '[]') from media),
   'posts', (select coalesce(json_agg(json_build_object(
       'id', p.id, 'type', p.type, 'status', p.status, 'slug', p.slug, 'title', p.title, 'titleHtml', p.title_html,
       'date', ${iso("p.date")}, 'modified', ${iso("p.modified")}, 'authorId', p.author_id, 'excerpt', p.excerpt,
@@ -32,10 +33,11 @@ select json_build_object(
                       join terms t on t.id = pt.term_id where pt.post_id = p.id and t.taxonomy = 'category'),
       'tags', (select coalesce(json_agg(t.slug order by pt.position), '[]') from post_terms pt
                 join terms t on t.id = pt.term_id where pt.post_id = p.id and t.taxonomy = 'tag')
-    ) order by p.date desc nulls last, p.id), '[]') from posts p),
+    ) order by p.date desc nulls last, p.id), '[]') from posts p where p.trashed_at is null),
   'comments', (select coalesce(json_agg(json_build_object(
       'id', id, 'postId', post_id, 'parentId', parent_id, 'author', author, 'authorUrl', author_url,
-      'date', ${iso("date")}, 'html', html, 'avatar', avatar) order by date, id), '[]') from comments),
+      'date', ${iso("date")}, 'html', html, 'avatar', avatar) order by date, id), '[]') from comments
+    where status = 'approved' and trashed_at is null),
   'menu', (select coalesce(json_agg(json_build_object('label', label, 'url', url) order by position), '[]') from menu_items),
   'sidebar', (select coalesce(json_agg(json_build_object('id', widget_id, 'html', html) order by position), '[]')
     from sidebar_widgets)

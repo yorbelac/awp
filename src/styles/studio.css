@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+/*
+ * The control room (/admin/*, except the Launchpad). Kept apart from the site's WordPress theme
+ * CSS. Soft and friendly: warm cream, a rose accent, rounded type, chunky buttons that press in.
+ */
+
+.studio {
+  --s-bg: #fbf6f3;
+  --s-ink: #3d2c3a;
+  --s-ink-2: #7c6878;
+  --s-ink-3: #ad9ba8;
+  --s-line: #f0e3e8;
+  --s-card: #ffffff;
+  --s-rose: #e2557f;
+  --s-rose-deep: #c43d66;
+  --s-rose-soft: #fde8ef;
+  --s-lilac: #8b78ec;
+  --s-lilac-soft: #eeeafd;
+  --s-mint: #24a77b;
+  --s-mint-soft: #dcf5ea;
+  --s-honey: #d48a1f;
+  --s-honey-soft: #fdf0d9;
+  --s-sky: #3d8fd6;
+  --s-sky-soft: #e1f0fc;
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-round: var(--font-nunito), ui-rounded, system-ui, sans-serif;
+  --color-s-bg: var(--s-bg);
+  --color-s-ink: var(--s-ink);
+  --color-s-ink-2: var(--s-ink-2);
+  --color-s-ink-3: var(--s-ink-3);
+  --color-s-line: var(--s-line);
+  --color-s-card: var(--s-card);
+  --color-s-rose: var(--s-rose);
+  --color-s-rose-deep: var(--s-rose-deep);
+  --color-s-rose-soft: var(--s-rose-soft);
+  --color-s-lilac: var(--s-lilac);
+  --color-s-lilac-soft: var(--s-lilac-soft);
+  --color-s-mint: var(--s-mint);
+  --color-s-mint-soft: var(--s-mint-soft);
+  --color-s-honey: var(--s-honey);
+  --color-s-honey-soft: var(--s-honey-soft);
+  --color-s-sky: var(--s-sky);
+  --color-s-sky-soft: var(--s-sky-soft);
+}
+
+.studio {
+  min-height: 100vh;
+  background: var(--s-bg);
+  color: var(--s-ink);
+  font-family: var(--font-nunito), ui-rounded, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.studio ::selection {
+  background: var(--s-rose-soft);
+}
+.studio :focus-visible {
+  outline: 3px solid var(--s-rose);
+  outline-offset: 2px;
+}
+
+/* Chunky buttons: a darker "edge" under them that disappears when pressed. */
+.s-press {
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 150ms ease;
+}
+.s-press:active:not(:disabled) {
+  transform: translateY(2px) scale(0.98);
+  box-shadow: none !important;
+}
+
+@keyframes s-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.s-pop {
+  animation: s-pop 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .s-pop,
+  .s-press {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* The post editor's writing area: close to how the post reads on the site. */
+.s-prose {
+  font-size: 1.075rem;
+  line-height: 1.75;
+  color: var(--s-ink);
+}
+.s-prose .ProseMirror > * + * {
+  margin-top: 1em;
+}
+.s-prose h2 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.25;
+  margin-top: 1.4em;
+}
+.s-prose h3 {
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin-top: 1.3em;
+}
+.s-prose h4 {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.s-prose a {
+  color: var(--s-rose-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.s-prose blockquote {
+  border-left: 4px solid var(--s-rose);
+  background: var(--s-rose-soft);
+  border-radius: 0 1rem 1rem 0;
+  padding: 0.75rem 1.25rem;
+  font-style: italic;
+}
+.s-prose hr {
+  border: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--s-line);
+  margin: 2em auto;
+  width: 40%;
+}
+.s-prose ul {
+  list-style: disc;
+  padding-left: 1.5em;
+}
+.s-prose ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+.s-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+}
+.s-prose .ProseMirror {
+  outline: none;
+  min-height: 50vh;
+}
+.s-prose .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--s-ink-3);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.s-prose .ProseMirror-selectednode .s-raw {
+  outline: 3px solid var(--s-rose);
+  outline-offset: 2px;
+}
+
+/* A block the editor keeps as it is (galleries, videos, layouts): shown, not edited. */
+.s-raw-preview figure,
+.s-raw-preview .wp-block-gallery,
+.s-raw-preview .wp-block-columns,
+.s-raw-preview .tiled-gallery__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+.s-raw-preview figure > *,
+.s-raw-preview .wp-block-column {
+  flex: 1 1 140px;
+}
+.s-raw-preview img {
+  max-height: 260px;
+  width: auto;
+  object-fit: cover;
+}
+.s-raw-preview figcaption {
+  font-size: 0.85rem;
+  color: var(--s-ink-2);
+  flex-basis: 100%;
+}
+.s-raw-preview iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+}
+
+/* Scrollbars that don't shout. */
+.s-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--s-line) transparent;
+}

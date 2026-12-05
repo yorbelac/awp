@@ -18,11 +18,13 @@ export function HeaderNav({ items, logo }: { items: Item[]; logo: ReactNode }) {
   const searchInput = useRef<HTMLInputElement>(null);
   const searchWrap = useRef<HTMLDivElement>(null);
 
-  // Close menus after navigating.
-  useEffect(() => {
+  // Close menus after navigating (during render, so the header isn't drawn twice).
+  const [shownPath, setShownPath] = useState(pathname);
+  if (shownPath !== pathname) {
+    setShownPath(pathname);
     setSearchOpen(false);
     setMobileOpen(false);
-  }, [pathname]);
+  }
 
   useEffect(() => {
     if (!searchOpen) return;

@@ -48,6 +48,8 @@ export type Media = {
   sizes: Record<string, MediaSize>;
   parentId: number | null;
   date: string | null;
+  /** Files (path or a size's path) that also exist as <file>.avif and <file>.webp. */
+  variants?: string[];
 };
 
 export type Comment = {

@@ -97,6 +97,37 @@ on yet", and try **Give access** with a username that already has access (yours)
 Safety scripts for working on live data: `scripts/backup-db.mjs` (every table → `backups/`, never
 committed) and `scripts/restore-db.mjs <file> [--yes]` (puts it back in one transaction).
 
+## The control room (`/admin/pages/`, `/admin/posts/`, …)
+
+The owner's own editing screens, behind the same sign-in as the Launchpad (`requireAdmin()` in
+pages, `assertAdmin()` in every Server Action). Code: `src/app/admin/(studio)/` (pages and the
+Server Actions in `actions.ts`), `src/components/admin/` (shared pieces), `src/lib/admin/data.ts`
+(reads), `src/styles/studio.css` (its look, separate from the theme). The Launchpad lives in
+`src/app/admin/(launchpad)/`.
+
+| Section | What it does |
+| --- | --- |
+| Pages | A card per page (Home plus pages the owner made), each with **Copy prompt** for their assistant. |
+| Posts | List, then a simple editor (Tiptap). Galleries, videos and layouts from WordPress are "kept blocks": shown and movable, never rewritten. Status, password, date, tags, featured picture. Every save keeps the previous version in `revisions` (last 50; **History** brings one back). |
+| Media | Uploads go straight to Blob (`/admin/api/media-upload/`), then `registerUpload` makes AVIF and WebP copies with sharp (`src/lib/admin/images.ts`). |
+| Milo | The WordPress chat assistant's conversations (`milo_messages`) and settings (`settings` key `milo`). Milo doesn't answer on this site yet. |
+| Comments, Subscribers | Show/hide comments; the email list (`subscribers`), with CSV import and download. Nothing sends email yet. |
+| Settings | Name and picture, site title and icon, the **status** (stored as the tagline), the menu. |
+
+Deleting anything moves it to the Trash (`trashed_at`); only **Delete forever** in the Trash
+removes it. Media still used in a post is never deleted from storage. Every change calls
+`updateTag("content")`, so the site shows it at once.
+
+**Faster pictures:** each image has `<file>.avif` and `<file>.webp` next to it (listed in
+`media.variants`); `src/lib/content/picture.ts` wraps images in `<picture>` so browsers take the
+smallest format they support. One-off scripts used when this was added (already run, kept for
+reference): `scripts/db/migrate.mjs` (applies `schema.sql`), `scripts/import-milo.mjs` (chats from
+the WordPress dump), `scripts/convert-images.mjs` (made copies of every existing image).
+
+**Careful:** Milo's instructions (Milo → Settings) were copied from WordPress and include the
+passwords of protected posts, so Milo can tell them to visitors. Whoever turns Milo back on
+should check that is still wanted.
+
 ## Launch checklist (after hand-off)
 
 While the site is being built it tells search engines to stay away, so this copy doesn't compete

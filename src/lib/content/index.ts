@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { cacheLife, cacheTag } from "next/cache";
 import { loadFromDatabase } from "./db";
 import { localYearMonth, themeExcerpt } from "./format";
+import { variantPaths, withPictures } from "./picture";
 import type { Author, Comment, CommentNode, Media, Post, PostQuery, SiteData, Term } from "./types";
 
 export type { Author, Comment, CommentNode, Media, Post, PostQuery, Settings, Term } from "./types";
@@ -26,10 +27,14 @@ async function loadSite(): Promise<SiteData> {
   cacheLife("max");
   cacheTag("content");
   const url = process.env.DATABASE_URL;
-  if (url) return loadFromDatabase(url);
-  if (process.env.VERCEL) throw new Error("DATABASE_URL is not set: connect the Neon database to this project.");
-  const file = join(process.cwd(), ".data", "site.json");
-  return JSON.parse(await readFile(file, "utf8")) as SiteData;
+  let site: SiteData;
+  if (url) site = await loadFromDatabase(url);
+  else if (process.env.VERCEL) throw new Error("DATABASE_URL is not set: connect the Neon database to this project.");
+  else site = JSON.parse(await readFile(join(process.cwd(), ".data", "site.json"), "utf8")) as SiteData;
+  // Offer browsers the .avif/.webp copies of images (src/lib/content/picture.ts).
+  const has = variantPaths(site.media);
+  if (has.size > 0) site.posts = site.posts.map((p) => ({ ...p, contentHtml: withPictures(p.contentHtml, has) }));
+  return site;
 }
 
 const isPublic = (p: Post) => p.status === "publish";

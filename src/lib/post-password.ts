@@ -4,7 +4,7 @@
  * hashes. The cookie is an HMAC of the post and its current password hash, so changing a
  * post's password logs everyone out of it.
  */
-import { createHmac, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
 export const POSTPASS_MAX_AGE = 10 * 24 * 60 * 60;
 
@@ -17,6 +17,12 @@ function secret() {
     throw new Error("POST_PASSWORD_SECRET is not set. Protected posts can't be unlocked without it.");
   }
   return "dev-only-post-password-secret";
+}
+
+/** The stored form of a post password: scrypt$<salt>$<hash>, all base64. */
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16);
+  return `scrypt$${salt.toString("base64")}$${scryptSync(password, salt, 32).toString("base64")}`;
 }
 
 export function verifyPassword(password: string, stored: string): boolean {

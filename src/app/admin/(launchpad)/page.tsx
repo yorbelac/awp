@@ -1,11 +1,12 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { adminConfigured, adminKey, isAdmin } from "@/lib/admin/auth";
 import { inviteConfigured } from "@/lib/admin/github";
-import { signOut } from "./actions";
-import { InviteForm, KeysCode, SignInForm } from "./forms";
-import { Launchpad } from "./launchpad";
-import { Badge, G, heading, Panel } from "./ui";
+import { signOut } from "../actions";
+import { InviteForm, KeysCode, SignInForm } from "../forms";
+import { Launchpad } from "../launchpad";
+import { Badge, G, glass, heading, Panel } from "../ui";
 
 export default function AdminPage() {
   return (
@@ -47,6 +48,16 @@ async function Gate() {
 
   return (
     <div className="space-y-20">
+      <Link
+        href="/admin/posts/"
+        className={`${glass} flex items-center justify-between gap-4 rounded-3xl p-5 transition hover:-translate-y-0.5 hover:bg-deck-panel-2`}
+      >
+        <span>
+          <span className="block text-lg font-semibold">Your website&apos;s control room</span>
+          <span className="text-deck-fg-2">Posts, pages, pictures, Milo, comments and settings.</span>
+        </span>
+        <span className="deck-gradient-text text-2xl font-semibold">Open →</span>
+      </Link>
       <Launchpad playbookPath={`/admin/playbook/${adminKey("playbook")}/`} />
 
       <section id="tools" className="space-y-6">

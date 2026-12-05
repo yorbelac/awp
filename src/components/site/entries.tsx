@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Picture } from "./picture";
 import { Fragment } from "react";
 import { commentsLabel, getAuthors, getCategories, getCategoryPath, getMedia, getSettings, type PostSummary } from "@/lib/content";
 import { displayTitleHtml, formatDate, isoLocal } from "@/lib/content/format";
@@ -95,7 +96,8 @@ async function BlogEntry({ post }: { post: PostSummary }) {
           <div className="thumbnail">
             <Link href={href(post.slug)} className="thumbnail-link">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Picture media={media} path={img.path}>
+<img
                 src={`/wp-content/uploads/${img.path}`}
                 width={img.width ?? undefined}
                 height={img.height ?? undefined}
@@ -103,6 +105,7 @@ async function BlogEntry({ post }: { post: PostSummary }) {
                 alt={media?.alt || `Read more about the article ${post.title}`}
                 decoding="async"
               />
+</Picture>
               <span className="overlay" />
             </Link>
           </div>
@@ -157,7 +160,8 @@ async function SearchEntry({ post }: { post: PostSummary }) {
           <div className="thumbnail">
             <Link href={href(post.slug)} className="thumbnail-link">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Picture media={media} path={thumb.path}>
+<img
                 width={thumb.width}
                 height={thumb.height}
                 src={`/wp-content/uploads/${thumb.path}`}
@@ -165,6 +169,7 @@ async function SearchEntry({ post }: { post: PostSummary }) {
                 alt={media?.alt || ""}
                 decoding="async"
               />
+</Picture>
             </Link>
           </div>
         )}

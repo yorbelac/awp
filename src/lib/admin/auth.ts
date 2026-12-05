@@ -6,6 +6,8 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 export const ADMIN_COOKIE = "awp-admin";
 export const ADMIN_MAX_AGE = 30 * 24 * 60 * 60;
@@ -60,4 +62,16 @@ export async function startSession() {
 
 export async function endSession() {
   (await cookies()).delete({ name: ADMIN_COOKIE, path: "/admin" });
+}
+
+/** For pages of the control room: anyone not signed in is sent to the sign-in at /admin. */
+export async function requireAdmin() {
+  // Always decide per request: never bake a signed-in (or signed-out) page into the build.
+  await connection();
+  if (!(await isAdmin())) redirect("/admin/");
+}
+
+/** For Server Actions: refuses to do anything unless the owner is signed in. */
+export async function assertAdmin() {
+  if (!(await isAdmin())) throw new Error("Please sign in again.");
 }

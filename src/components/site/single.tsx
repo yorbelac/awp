@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Picture } from "./picture";
 import { cookies } from "next/headers";
 import { Suspense, type ReactNode } from "react";
 import { unlockPost } from "@/app/(site)/actions";
@@ -176,7 +177,8 @@ export async function SinglePost({ post }: { post: Post }) {
       {media?.path && (
         <div className="thumbnail">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Picture media={media} path={media.path}>
+<img
             fetchPriority="high"
             width={media.width ?? undefined}
             height={media.height ?? undefined}
@@ -185,6 +187,7 @@ export async function SinglePost({ post }: { post: Post }) {
             alt={media.alt || `You are currently viewing ${post.title}`}
             decoding="async"
           />
+</Picture>
         </div>
       )}
       <header className="entry-header clr">

@@ -18,3 +18,27 @@
 .wp-container-core-columns-is-layout-8f761849 {
   flex-wrap: nowrap;
 }
+
+/*
+ * Images are wrapped in <picture> to offer .avif/.webp copies (src/lib/content/picture.ts).
+ * display: contents keeps the layout as if the <img> stood alone; the theme's rules that target
+ * an image as a direct child are repeated for the wrapped image.
+ */
+picture {
+  display: contents;
+}
+figure > picture > img {
+  display: block;
+  margin: 0 auto;
+}
+.tiled-gallery__item > picture > img,
+.tiled-gallery__item > a > picture > img {
+  display: block;
+  height: auto;
+  margin: 0;
+  max-width: 100%;
+  object-fit: cover;
+  object-position: center;
+  padding: 0;
+  width: 100%;
+}
