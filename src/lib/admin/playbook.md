@@ -366,10 +366,12 @@ Changes reach the live website when you push them to GitHub: Vercel (the host) b
    - Your website: {{SITE}}
    - Your website's code: https://github.com/{{REPO}}
    - On your computer: Projects → {{REPO_NAME}}
-3. Suggest a first request, for example: *"Try telling me: 'Change the photo at the top of my home page' or 'Write a
-   new blog post from these notes', and I'll show you here first, then put it live when you say so."*
-4. Tick item 10 in both progress files, commit and push `launchpad/progress.md`, and congratulate them. 🎉
-5. **Don't stop there.** Tell them: *"One last thing, and it's important: the Launchpad page is still opened by the
-   password you were sent, which someone else knows. Let's give you your own sign-in, with your email and a password
-   only you know."* Then follow "First job after setup: real sign-in for the owner" in the project's `AGENTS.md`. It
-   comes before anything else they ask for.
+3. Tick item 10 in both progress files, commit and push `launchpad/progress.md`, and congratulate them. 🎉
+4. **Don't stop there, and don't offer to change the site yet.** Tell them: *"One last thing before you start, and
+   it's important: your website is still opened by the password you were sent, which someone else knows. I'm going to
+   give you your own sign-in, with your email and a password only you know, and take this setup page away. After
+   that, /admin is your control room."* Then follow "First job when the owner takes over" in the project's
+   `AGENTS.md`. It comes before anything else they ask for.
+5. Once that's done and they're in their control room, suggest a first request, for example: *"Try telling me:
+   'Change the photo at the top of my home page' or 'Write a new blog post from these notes', and I'll show you here
+   first, then put it live when you say so."*

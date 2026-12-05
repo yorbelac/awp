@@ -76,7 +76,15 @@ export function Library({ media, kind }: { media: MediaRow[]; kind: Kind }) {
   const actions: BulkAction[] =
     trash === "trash"
       ? [
-          { label: "Restore", icon: "restore", run: () => run(() => bulkMedia(sel.ids, "restore"), () => sel.clear()) },
+          {
+            label: "Restore",
+            icon: "restore",
+            run: () =>
+              run(
+                () => bulkMedia(sel.ids, "restore"),
+                () => sel.clear(),
+              ),
+          },
           {
             label: "Delete forever",
             icon: "trash",
@@ -88,11 +96,26 @@ export function Library({ media, kind }: { media: MediaRow[]; kind: Kind }) {
                 confirm: "Delete forever",
                 danger: true,
               });
-              if (ok) run(() => bulkMedia(sel.ids, "destroy"), () => sel.clear());
+              if (ok)
+                run(
+                  () => bulkMedia(sel.ids, "destroy"),
+                  () => sel.clear(),
+                );
             },
           },
         ]
-      : [{ label: "Delete", icon: "trash", danger: true, run: () => run(() => bulkMedia(sel.ids, "trash"), () => sel.clear()) }];
+      : [
+          {
+            label: "Delete",
+            icon: "trash",
+            danger: true,
+            run: () =>
+              run(
+                () => bulkMedia(sel.ids, "trash"),
+                () => sel.clear(),
+              ),
+          },
+        ];
 
   return (
     <div
@@ -108,7 +131,10 @@ export function Library({ media, kind }: { media: MediaRow[]; kind: Kind }) {
       }}
       className="relative min-h-[70vh]"
     >
-      <PageHeader title="Media" sub="Pictures are shrunk to the smallest format each visitor's browser can show (AVIF, then WebP, then JPEG/PNG).">
+      <PageHeader
+        title="Media"
+        sub="Pictures are shrunk to the smallest format each visitor's browser can show (AVIF, then WebP, then JPEG/PNG)."
+      >
         <input ref={input} type="file" multiple hidden onChange={(e) => e.target.files && upload([...e.target.files])} />
         <Button tone="primary" size="lg" icon="upload" onClick={() => input.current?.click()}>
           Upload
@@ -146,21 +172,26 @@ export function Library({ media, kind }: { media: MediaRow[]; kind: Kind }) {
             <div key={u.name} className="flex items-center gap-3 rounded-2xl bg-s-card px-4 py-3 font-bold">
               <Icon name="upload" className="h-5 w-5 text-s-rose" />
               <span className="min-w-0 flex-1 truncate">{u.name}</span>
-              <span className="h-2.5 w-40 overflow-hidden rounded-full bg-s-bg">
+              <span className="h-2.5 w-20 shrink-0 overflow-hidden rounded-full bg-s-bg sm:w-40">
                 <span className="block h-full rounded-full bg-s-rose transition-all" style={{ width: `${u.pct}%` }} />
               </span>
-              <span className="w-24 text-right text-sm text-s-ink-3">{u.pct >= 100 ? "Making copies…" : `${Math.round(u.pct)}%`}</span>
+              <span className="w-24 shrink-0 text-right text-sm text-s-ink-3">
+                {u.pct >= 100 ? "Making copies…" : `${Math.round(u.pct)}%`}
+              </span>
             </div>
           ))}
         </div>
       )}
 
       {shown.length === 0 ? (
-        <Empty icon={trash === "trash" ? "trash" : TABS.find((t) => t.key === kind)!.icon} title={trash === "trash" ? "The Trash is empty" : "Nothing here yet"}>
-          {trash === "library" && "Drop files anywhere on this page, or press Upload."}
+        <Empty
+          icon={trash === "trash" ? "trash" : TABS.find((t) => t.key === kind)!.icon}
+          title={trash === "trash" ? "The Trash is empty" : "Nothing here yet"}
+        >
+          {trash === "library" && "Press Upload, or drop files anywhere on this page."}
         </Empty>
       ) : kind === "gallery" ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-6">
           {shown.map((m) => (
             <div
               key={m.id}
@@ -171,7 +202,9 @@ export function Library({ media, kind }: { media: MediaRow[]; kind: Kind }) {
               <button type="button" onClick={() => setOpen(m)} className="h-full w-full" title={m.title}>
                 <Thumb m={m} className="h-full w-full object-cover transition group-hover:scale-105" />
               </button>
-              <div className={`absolute left-3 top-3 transition ${sel.has(m.id) ? "" : "opacity-0 group-hover:opacity-100"}`}>
+              <div
+                className={`absolute left-3 top-3 transition ${sel.has(m.id) ? "" : "opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100"}`}
+              >
                 <Checkbox checked={sel.has(m.id)} onChange={(on) => sel.toggle(m.id, on)} label={`Select ${m.title}`} />
               </div>
             </div>
@@ -180,7 +213,10 @@ export function Library({ media, kind }: { media: MediaRow[]; kind: Kind }) {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((m) => (
-            <div key={m.id} className={`flex items-center gap-4 rounded-3xl bg-s-card p-4 shadow-[0_3px_0_0_var(--s-line)] ${sel.has(m.id) ? "ring-4 ring-s-rose" : ""}`}>
+            <div
+              key={m.id}
+              className={`flex items-center gap-4 rounded-3xl bg-s-card p-4 shadow-[0_3px_0_0_var(--s-line)] ${sel.has(m.id) ? "ring-4 ring-s-rose" : ""}`}
+            >
               <Checkbox checked={sel.has(m.id)} onChange={(on) => sel.toggle(m.id, on)} label={`Select ${m.title}`} />
               <button type="button" onClick={() => setOpen(m)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                 <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-s-lilac-soft text-s-lilac">
@@ -198,7 +234,9 @@ export function Library({ media, kind }: { media: MediaRow[]; kind: Kind }) {
 
       {dragging && (
         <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-s-rose/15 backdrop-blur-[2px]">
-          <div className="rounded-[2rem] border-4 border-dashed border-s-rose bg-s-card px-12 py-10 text-2xl font-black text-s-rose-deep">Drop to upload</div>
+          <div className="rounded-[2rem] border-4 border-dashed border-s-rose bg-s-card px-12 py-10 text-2xl font-black text-s-rose-deep">
+            Drop to upload
+          </div>
         </div>
       )}
       {open && <Details m={open} onClose={() => setOpen(null)} />}
@@ -233,7 +271,12 @@ function Details({ m, onClose }: { m: MediaRow; onClose: () => void }) {
           </div>
           <Field label="Title" value={fields.title} onChange={(title) => setFields({ ...fields, title })} />
           {kind === "gallery" && (
-            <Field label="Description for screen readers" value={fields.alt} onChange={(alt) => setFields({ ...fields, alt })} placeholder="What's in the picture?" />
+            <Field
+              label="Description for screen readers"
+              value={fields.alt}
+              onChange={(alt) => setFields({ ...fields, alt })}
+              placeholder="What's in the picture?"
+            />
           )}
           <Field label="Caption" value={fields.caption} onChange={(caption) => setFields({ ...fields, caption })} />
           <div className="flex flex-wrap gap-2 pt-2">
@@ -258,7 +301,17 @@ function Details({ m, onClose }: { m: MediaRow; onClose: () => void }) {
   );
 }
 
-function Field({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+function Field({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
   return (
     <label className="block">
       <span className="mb-1 block text-sm font-extrabold text-s-ink-2">{label}</span>

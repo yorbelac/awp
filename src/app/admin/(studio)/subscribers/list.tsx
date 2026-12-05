@@ -35,7 +35,7 @@ function parseCsv(text: string) {
       for (let i = 0; i < line.length; i++) {
         const ch = line[i];
         if (quoted) {
-          if (ch === '"' && line[i + 1] === '"') (cur += '"'), i++;
+          if (ch === '"' && line[i + 1] === '"') ((cur += '"'), i++);
           else if (ch === '"') quoted = false;
           else cur += ch;
         } else if (ch === '"') quoted = true;
@@ -71,10 +71,17 @@ export function SubscriberList({ subscribers }: { subscribers: SubscriberRow[] }
   };
   const shown = subscribers.filter(match[filter]);
   const sel = useSelection(shown.map((s) => s.id));
-  const act = (a: Parameters<typeof bulkSubscribers>[1]) => run(() => bulkSubscribers(sel.ids, a), () => sel.clear());
+  const act = (a: Parameters<typeof bulkSubscribers>[1]) =>
+    run(
+      () => bulkSubscribers(sel.ids, a),
+      () => sel.clear(),
+    );
 
   const exportCsv = () => {
-    const lines = [["email", "name", "status", "subscribed"], ...subscribers.filter((s) => !s.trashed).map((s) => [s.email, s.name, s.status, s.since])];
+    const lines = [
+      ["email", "name", "status", "subscribed"],
+      ...subscribers.filter((s) => !s.trashed).map((s) => [s.email, s.name, s.status, s.since]),
+    ];
     const csv = lines.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -91,7 +98,10 @@ export function SubscriberList({ subscribers }: { subscribers: SubscriberRow[] }
             icon: "trash",
             danger: true,
             run: async () => {
-              if (await dialogs.confirm({ title: "Delete forever?", body: "This can't be undone.", confirm: "Delete forever", danger: true })) act("destroy");
+              if (
+                await dialogs.confirm({ title: "Delete forever?", body: "This can't be undone.", confirm: "Delete forever", danger: true })
+              )
+                act("destroy");
             },
           },
         ]
@@ -128,14 +138,24 @@ export function SubscriberList({ subscribers }: { subscribers: SubscriberRow[] }
         className={`${card} mb-5 flex flex-wrap items-end gap-3 p-5`}
         onSubmit={(e) => {
           e.preventDefault();
-          run(() => addSubscriber(email, name), (r) => r.ok && (setEmail(""), setName("")));
+          run(
+            () => addSubscriber(email, name),
+            (r) => r.ok && (setEmail(""), setName("")),
+          );
         }}
       >
-        <label className="min-w-56 flex-[2]">
+        <label className="min-w-full flex-[2] sm:min-w-56">
           <span className="mb-1 block text-sm font-extrabold text-s-ink-2">Email</span>
-          <input className={inputClass} type="email" required placeholder="friend@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input
+            className={inputClass}
+            type="email"
+            required
+            placeholder="friend@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </label>
-        <label className="min-w-40 flex-1">
+        <label className="min-w-full flex-1 sm:min-w-40">
           <span className="mb-1 block text-sm font-extrabold text-s-ink-2">Name (optional)</span>
           <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
@@ -160,8 +180,8 @@ export function SubscriberList({ subscribers }: { subscribers: SubscriberRow[] }
         <Empty icon="subscribers" title={filter === "active" ? "No subscribers yet" : "Nobody here"}>
           {filter === "active" && (
             <>
-              Your subscribers from WordPress are kept by WordPress.com. Download them there (Jetpack → Subscribers → Download as CSV) and press{" "}
-              <b>Import a list</b>.
+              Your subscribers from WordPress are kept by WordPress.com. Download them there (Jetpack → Subscribers → Download as CSV) and
+              press <b>Import a list</b>.
             </>
           )}
         </Empty>
@@ -174,7 +194,10 @@ export function SubscriberList({ subscribers }: { subscribers: SubscriberRow[] }
             <span className="max-md:hidden">Since</span>
           </div>
           {shown.map((s) => (
-            <div key={s.id} className={`grid grid-cols-[2.5rem_1fr_1fr_9rem] items-center gap-3 border-b border-s-line px-5 py-3.5 last:border-0 max-md:grid-cols-[2.5rem_1fr] ${sel.has(s.id) ? "bg-s-rose-soft/60" : ""}`}>
+            <div
+              key={s.id}
+              className={`grid grid-cols-[2.5rem_1fr_1fr_9rem] items-center gap-3 border-b border-s-line px-4 py-3.5 sm:px-5 last:border-0 max-md:grid-cols-[2.5rem_1fr] ${sel.has(s.id) ? "bg-s-rose-soft/60" : ""}`}
+            >
               <Checkbox checked={sel.has(s.id)} onChange={(on) => sel.toggle(s.id, on)} label={`Select ${s.email}`} />
               <span className="flex min-w-0 items-center gap-2 truncate font-extrabold">
                 <Icon name="subscribers" className="h-4 w-4 text-s-sky" />

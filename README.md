@@ -72,6 +72,13 @@ Sets up the owner's own computer so their AI assistant (Claude Desktop or the Co
 the site. Communication is one way: the owner gets one message and does the rest with their
 assistant. Their assistant reports back by committing `launchpad/progress.md` to this repo.
 
+It's for setup only. Once setup is finished, the assistant's first job (`AGENTS.md`, "First job when
+the owner takes over") gives the owner their own account (email and password, admin role, sign-up
+closed after the first account) and removes the Launchpad and the shared password. Only then does
+the owner get the control room, at `/admin`; **Get a code** moves to the bottom of Settings, marked
+"For developer use". It's for when keys change or a new service's keys are added (`AGENTS.md`, "Keys: what
+Get a code is for").
+
 What it does: the owner signs in with a password, chooses Claude or ChatGPT, follows a few install
 steps, and pastes one message into their assistant. The message points the assistant at the
 playbook (`src/lib/admin/playbook.md`, served at a link only shown after signing in). The

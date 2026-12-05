@@ -101,7 +101,11 @@ export function Editor({ post, allTerms, revisions }: { post: PostFull; allTerms
   }, [dirty]);
 
   const close = async () => {
-    if (dirty && !(await dialogs.confirm({ title: "Leave without saving?", body: "Your changes since the last save will be lost.", confirm: "Leave" }))) return;
+    if (
+      dirty &&
+      !(await dialogs.confirm({ title: "Leave without saving?", body: "Your changes since the last save will be lost.", confirm: "Leave" }))
+    )
+      return;
     router.push("/admin/posts/", { scroll: false });
   };
 
@@ -113,7 +117,13 @@ export function Editor({ post, allTerms, revisions }: { post: PostFull; allTerms
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <IconButton icon="x" label="Close" onClick={close} />
         <span className={`text-sm font-extrabold ${dirty ? "text-s-honey" : "text-s-ink-3"}`}>
-          {saving ? "Saving…" : dirty ? "Unsaved changes" : post.modified ? `Saved ${fmtDate(post.modified, { dateStyle: "medium", timeStyle: "short" })}` : ""}
+          {saving
+            ? "Saving…"
+            : dirty
+              ? "Unsaved changes"
+              : post.modified
+                ? `Saved ${fmtDate(post.modified, { dateStyle: "medium", timeStyle: "short" })}`
+                : ""}
         </span>
         <div className="ml-auto flex items-center gap-2">
           <History revisions={revisions} dirty={dirty} />
@@ -143,9 +153,9 @@ export function Editor({ post, allTerms, revisions }: { post: PostFull; allTerms
         </div>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_19rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
         {/* Writing */}
-        <div className={`${card} min-w-0 p-5 sm:p-8`}>
+        <div className={`${card} min-w-0 p-4 sm:p-8`}>
           <textarea
             value={title}
             onChange={(e) => change(setTitle)(e.target.value)}
@@ -172,7 +182,11 @@ export function Editor({ post, allTerms, revisions }: { post: PostFull; allTerms
               ]}
             />
             <p className="mt-2 text-sm font-semibold text-s-ink-3">
-              {status === "publish" ? "Everyone can read it." : status === "draft" ? "Not on the site yet." : "Kept, but not shown on the site."}
+              {status === "publish"
+                ? "Everyone can read it."
+                : status === "draft"
+                  ? "Not on the site yet."
+                  : "Kept, but not shown on the site."}
             </p>
             <div className="mt-4 flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 font-extrabold">
@@ -225,7 +239,12 @@ export function Editor({ post, allTerms, revisions }: { post: PostFull; allTerms
           <Box title="Web address">
             <div className="flex items-center gap-1 font-mono text-sm font-semibold text-s-ink-3">
               /
-              <input className={`${inputClass} font-mono text-sm`} value={slug} onChange={(e) => change(setSlug)(e.target.value)} />/
+              <input
+                className={`${inputClass} min-w-0 font-mono sm:text-sm`}
+                value={slug}
+                onChange={(e) => change(setSlug)(e.target.value)}
+              />
+              /
             </div>
           </Box>
 
@@ -264,7 +283,11 @@ export function Editor({ post, allTerms, revisions }: { post: PostFull; allTerms
                 // After the paragraph, list or quote the cursor is in, never inside it (a picture in a list item would sit indented on the site).
                 const { selection } = editor.state;
                 const at = selection.$from.depth > 0 ? selection.$from.after(1) : selection.to;
-                editor.chain().focus().insertContentAt(at, pictureHtml(m.path, m.alt, m.width, m.height)).run();
+                editor
+                  .chain()
+                  .focus()
+                  .insertContentAt(at, pictureHtml(m.path, m.alt, m.width, m.height))
+                  .run();
               }
             } else change(setFeatured)({ id: m.id, path: m.path });
             setPicker(null);
@@ -305,23 +328,29 @@ function Toolbar({ editor, onImage }: { editor: TiptapEditor | null; onImage: ()
   };
   const c = () => editor.chain().focus();
   const link = async () => {
-    const url = await prompt({ title: "Link", label: "Web address", placeholder: "https://…", initial: editor.getAttributes("link").href ?? "", confirm: "Add link" });
+    const url = await prompt({
+      title: "Link",
+      label: "Web address",
+      placeholder: "https://…",
+      initial: editor.getAttributes("link").href ?? "",
+      confirm: "Add link",
+    });
     if (url === null) return;
     if (!url.trim()) c().unsetLink().run();
     else c().extendMarkRange("link").setLink({ href: url.trim() }).run();
   };
   return (
-    <div className="sticky top-2 z-10 mt-4 flex flex-wrap items-center gap-0.5 rounded-2xl bg-s-bg p-1.5">
+    <div className="s-scroll sticky top-[4.5rem] z-10 mt-4 flex items-center gap-0.5 overflow-x-auto rounded-2xl bg-s-bg p-1.5 md:top-2 md:flex-wrap">
       <B icon="bold" label="Bold" on={st.bold} run={() => c().toggleBold().run()} />
       <B icon="italic" label="Italic" on={st.italic} run={() => c().toggleItalic().run()} />
       <B icon="underline" label="Underline" on={st.underline} run={() => c().toggleUnderline().run()} />
-      <span className="mx-1 h-6 w-0.5 rounded bg-s-line" />
+      <span className="mx-1 h-6 w-0.5 shrink-0 rounded bg-s-line" />
       <Text label="H2" on={st.h2} run={() => c().toggleHeading({ level: 2 }).run()} />
       <Text label="H3" on={st.h3} run={() => c().toggleHeading({ level: 3 }).run()} />
       <B icon="quote" label="Quote" on={st.quote} run={() => c().toggleBlockquote().run()} />
       <B icon="list" label="List" on={st.bullet} run={() => c().toggleBulletList().run()} />
       <B icon="numbered" label="Numbered list" on={st.numbered} run={() => c().toggleOrderedList().run()} />
-      <span className="mx-1 h-6 w-0.5 rounded bg-s-line" />
+      <span className="mx-1 h-6 w-0.5 shrink-0 rounded bg-s-line" />
       <B icon="link" label="Link" on={st.link} run={link} />
       <B icon="divider" label="Divider" run={() => c().setHorizontalRule().run()} />
       <B icon="image" label="Picture" run={onImage} />
@@ -344,7 +373,7 @@ function Text({ label, on, run }: { label: string; on: boolean; run: () => void 
       onMouseDown={(e) => e.preventDefault()}
       onClick={run}
       aria-pressed={on}
-      className={`s-press h-10 rounded-xl px-2.5 font-black ${on ? "bg-s-rose text-white" : "text-s-ink-2 hover:bg-s-rose-soft"}`}
+      className={`s-press h-10 shrink-0 rounded-xl px-2.5 font-black ${on ? "bg-s-rose text-white" : "text-s-ink-2 hover:bg-s-rose-soft"}`}
     >
       {label}
     </button>
@@ -365,9 +394,17 @@ function TagInput({ value, onChange, suggestions }: { value: string[]; onChange:
     <div>
       <div className="mb-2 flex flex-wrap gap-1.5">
         {value.map((t) => (
-          <span key={t} className="flex items-center gap-1 rounded-full bg-s-rose-soft py-1 pl-3 pr-1 text-sm font-extrabold text-s-rose-deep">
+          <span
+            key={t}
+            className="flex items-center gap-1 rounded-full bg-s-rose-soft py-1 pl-3 pr-1 text-sm font-extrabold text-s-rose-deep"
+          >
             {t}
-            <button type="button" aria-label={`Remove ${t}`} onClick={() => onChange(value.filter((v) => v !== t))} className="rounded-full p-0.5 hover:bg-white">
+            <button
+              type="button"
+              aria-label={`Remove ${t}`}
+              onClick={() => onChange(value.filter((v) => v !== t))}
+              className="rounded-full p-0.5 hover:bg-white"
+            >
               <Icon name="x" className="h-3.5 w-3.5" />
             </button>
           </span>
@@ -409,19 +446,25 @@ function History({ revisions, dirty }: { revisions: RevisionRow[]; dirty: boolea
       body: `The post goes back to how it was on ${fmtDate(r.savedAt, { dateStyle: "medium", timeStyle: "short" })}. What's there now is kept as a version too${dirty ? ", but unsaved changes are lost" : ""}.`,
       confirm: "Bring it back",
     });
-    if (ok) run(() => restoreRevision(r.id), (res) => res.ok && window.location.reload());
+    if (ok)
+      run(
+        () => restoreRevision(r.id),
+        (res) => res.ok && window.location.reload(),
+      );
   };
   return (
     <div className="relative">
       <IconButton icon="history" label="Earlier versions" active={open} onClick={() => setOpen(!open)} />
       {open && (
-        <div className="s-pop absolute right-0 top-12 z-20 w-80 rounded-3xl bg-s-card p-2 shadow-2xl">
+        <div className="s-pop absolute right-0 top-12 z-20 w-[min(20rem,calc(100vw-2rem))] rounded-3xl bg-s-card p-2 shadow-2xl">
           <p className="px-3 pb-1 pt-2 text-sm font-black uppercase tracking-wide text-s-ink-3">Earlier versions</p>
           <ul className="s-scroll max-h-80 overflow-auto">
             {revisions.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-2 rounded-2xl px-3 py-2 hover:bg-s-bg">
                 <span>
-                  <span className="block font-extrabold">{fmtDate(r.savedAt, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+                  <span className="block font-extrabold">
+                    {fmtDate(r.savedAt, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                  </span>
                   <span className="text-sm font-semibold text-s-ink-3">{r.words.toLocaleString("en-US")} words</span>
                 </span>
                 <Button size="sm" disabled={busy} onClick={() => bringBack(r)}>
@@ -442,7 +485,16 @@ function History({ revisions, dirty }: { revisions: RevisionRow[]; dirty: boolea
 
 function wall(d: Date) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: SITE_TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: SITE_TZ,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
       .formatToParts(d)
       .map((p) => [p.type, p.value]),
   );

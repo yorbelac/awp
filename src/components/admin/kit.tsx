@@ -38,7 +38,11 @@ export function Button({
   children,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: keyof typeof tones; icon?: IconName; size?: "sm" | "md" | "lg" }) {
-  const sizes = { sm: "h-9 px-3 text-sm gap-1.5 rounded-xl", md: "h-11 px-4 gap-2 rounded-2xl", lg: "h-14 px-6 text-lg gap-2.5 rounded-2xl" };
+  const sizes = {
+    sm: "h-9 px-3 text-sm gap-1.5 rounded-xl",
+    md: "h-11 px-4 gap-2 rounded-2xl",
+    lg: "h-14 px-6 text-lg gap-2.5 rounded-2xl",
+  };
   return (
     <button
       type="button"
@@ -135,7 +139,7 @@ export function Checkbox({
         e.stopPropagation();
         onChange(!checked);
       }}
-      className={`s-press grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 transition ${
+      className={`s-press relative grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 transition before:absolute before:-inset-2.5 ${
         checked ? "border-s-rose bg-s-rose text-white" : "border-s-line bg-s-card text-transparent hover:border-s-rose/50"
       } ${className}`}
     >
@@ -154,9 +158,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
       onClick={() => onChange(!checked)}
       className={`relative h-8 w-14 shrink-0 rounded-full transition ${checked ? "bg-s-mint" : "bg-s-line"}`}
     >
-      <span
-        className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${checked ? "left-7" : "left-1"}`}
-      />
+      <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${checked ? "left-7" : "left-1"}`} />
     </button>
   );
 }
@@ -220,7 +222,9 @@ export function StatusIcon({ status, locked }: { status: Status; locked?: boolea
 }
 
 export function Chip({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${className}`}>{children}</span>;
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${className}`}>{children}</span>
+  );
 }
 
 /* ----------------------------------------------------------------------------------------------
@@ -271,7 +275,13 @@ export function Filters<T extends string>({
 }
 
 /** Tabs across the top of a section, as links (?tab=…). */
-export function Tabs({ tabs, active }: { tabs: { href: string; label: string; icon?: IconName; count?: number; key: string }[]; active: string }) {
+export function Tabs({
+  tabs,
+  active,
+}: {
+  tabs: { href: string; label: string; icon?: IconName; count?: number; key: string }[];
+  active: string;
+}) {
   return (
     <nav className="mb-6 flex flex-wrap gap-2 rounded-3xl bg-s-card p-2 shadow-[0_2px_0_0_var(--s-line)]">
       {tabs.map((t) => (
@@ -279,8 +289,10 @@ export function Tabs({ tabs, active }: { tabs: { href: string; label: string; ic
           key={t.key}
           href={t.href}
           scroll={false}
-          className={`s-press flex items-center gap-2 rounded-2xl px-4 py-2.5 font-extrabold transition ${
-            active === t.key ? "bg-s-rose text-white shadow-[0_3px_0_0_var(--s-rose-deep)]" : "text-s-ink-2 hover:bg-s-rose-soft hover:text-s-ink"
+          className={`s-press flex items-center gap-2 rounded-2xl px-3 py-2.5 font-extrabold transition sm:px-4 ${
+            active === t.key
+              ? "bg-s-rose text-white shadow-[0_3px_0_0_var(--s-rose-deep)]"
+              : "text-s-ink-2 hover:bg-s-rose-soft hover:text-s-ink"
           }`}
         >
           {t.icon && <Icon name={t.icon} className="h-5 w-5" />}
@@ -340,8 +352,8 @@ export type BulkAction = { label: string; icon: IconName; run: () => void; dange
 export function BulkBar({ count, actions, onClear, busy }: { count: number; actions: BulkAction[]; onClear: () => void; busy?: boolean }) {
   if (count === 0) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4">
-      <div className="s-pop pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-3xl bg-s-ink p-2 pl-5 text-white shadow-2xl">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 sm:px-4">
+      <div className="s-pop pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-3xl bg-s-ink p-2 pl-4 text-white shadow-2xl sm:pl-5">
         <span className="mr-2 font-black">{count} selected</span>
         {actions.map((a) => (
           <button
@@ -349,7 +361,7 @@ export function BulkBar({ count, actions, onClear, busy }: { count: number; acti
             type="button"
             disabled={busy}
             onClick={a.run}
-            className={`s-press flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-sm font-extrabold transition disabled:opacity-50 ${
+            className={`s-press flex min-h-10 items-center gap-1.5 rounded-2xl px-3.5 py-2 text-sm font-extrabold transition disabled:opacity-50 ${
               a.danger ? "bg-s-rose hover:brightness-110" : "bg-white/10 hover:bg-white/20"
             }`}
           >
@@ -357,7 +369,12 @@ export function BulkBar({ count, actions, onClear, busy }: { count: number; acti
             {a.label}
           </button>
         ))}
-        <button type="button" onClick={onClear} aria-label="Clear selection" className="grid h-9 w-9 place-items-center rounded-2xl hover:bg-white/10">
+        <button
+          type="button"
+          onClick={onClear}
+          aria-label="Clear selection"
+          className="grid h-10 w-10 place-items-center rounded-2xl hover:bg-white/10"
+        >
           <Icon name="x" className="h-4 w-4" />
         </button>
       </div>
@@ -413,7 +430,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     <DialogContext.Provider value={api}>
       {children}
       {open && <DialogView open={open} close={() => setOpen(null)} />}
-      <div className="pointer-events-none fixed right-5 top-5 z-[60] flex flex-col items-end gap-2">
+      <div className="pointer-events-none fixed inset-x-4 top-4 z-[60] flex flex-col items-center gap-2 sm:inset-x-auto sm:right-5 sm:top-5 sm:items-end">
         {toasts.map((t) => (
           <div
             key={t.id}
@@ -452,7 +469,13 @@ function DialogView({ open, close }: { open: Open; close: () => void }) {
         {open.kind === "prompt" && (
           <label className="mt-4 block">
             <span className="mb-1.5 block text-sm font-extrabold text-s-ink-2">{open.o.label}</span>
-            <input autoFocus className={inputClass} placeholder={open.o.placeholder} value={value} onChange={(e) => setValue(e.target.value)} />
+            <input
+              autoFocus
+              className={inputClass}
+              placeholder={open.o.placeholder}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+            />
           </label>
         )}
         <div className="mt-6 flex justify-end gap-2">
@@ -476,16 +499,16 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   }, [onClose]);
   // Drawn at the top of the control room: inside an animated box, "fixed" would only cover that box.
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center bg-s-ink/30 p-4 backdrop-blur-sm" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-s-ink/30 p-3 backdrop-blur-sm sm:p-4" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal
         aria-label={title}
         onMouseDown={(e) => e.stopPropagation()}
-        className={`s-pop max-h-[90vh] w-full overflow-auto rounded-[2rem] bg-s-card p-6 shadow-2xl sm:p-7 ${wide ? "max-w-4xl" : "max-w-md"}`}
+        className={`s-pop max-h-[90dvh] w-full overflow-auto rounded-[2rem] bg-s-card p-5 shadow-2xl sm:p-7 ${wide ? "max-w-4xl" : "max-w-md"}`}
       >
         <div className="mb-3 flex items-start justify-between gap-4">
-          <h2 className="text-2xl font-black">{title}</h2>
+          <h2 className="min-w-0 break-words text-2xl font-black">{title}</h2>
           <IconButton icon="x" label="Close" onClick={onClose} />
         </div>
         {children}

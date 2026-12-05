@@ -33,7 +33,11 @@ export function CommentList({ comments }: { comments: CommentRow[] }) {
   };
   const shown = comments.filter(match[filter]);
   const sel = useSelection(shown.map((c) => c.id));
-  const act = (a: Parameters<typeof bulkComments>[1]) => run(() => bulkComments(sel.ids, a), () => sel.clear());
+  const act = (a: Parameters<typeof bulkComments>[1]) =>
+    run(
+      () => bulkComments(sel.ids, a),
+      () => sel.clear(),
+    );
   const actions: BulkAction[] =
     filter === "trash"
       ? [
@@ -43,7 +47,14 @@ export function CommentList({ comments }: { comments: CommentRow[] }) {
             icon: "trash",
             danger: true,
             run: async () => {
-              if (await dialogs.confirm({ title: "Delete forever?", body: "Replies to these comments go too. This can't be undone.", confirm: "Delete forever", danger: true }))
+              if (
+                await dialogs.confirm({
+                  title: "Delete forever?",
+                  body: "Replies to these comments go too. This can't be undone.",
+                  confirm: "Delete forever",
+                  danger: true,
+                })
+              )
                 act("destroy");
             },
           },
@@ -76,10 +87,14 @@ export function CommentList({ comments }: { comments: CommentRow[] }) {
       </div>
       <div className="space-y-3">
         {shown.map((c) => (
-          <article key={c.id} className={`${card} flex gap-4 p-5 ${sel.has(c.id) ? "ring-4 ring-s-rose" : ""}`}>
+          <article key={c.id} className={`${card} flex gap-3 p-4 sm:gap-4 sm:p-5 ${sel.has(c.id) ? "ring-4 ring-s-rose" : ""}`}>
             <Checkbox checked={sel.has(c.id)} onChange={(on) => sel.toggle(c.id, on)} label={`Select comment by ${c.author}`} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {c.avatar ? <img src={c.avatar} alt="" className="h-12 w-12 shrink-0 rounded-2xl" /> : <span className="h-12 w-12 shrink-0 rounded-2xl bg-s-bg" />}
+            {c.avatar ? (
+              <img src={c.avatar} alt="" className="h-10 w-10 shrink-0 rounded-2xl sm:h-12 sm:w-12" />
+            ) : (
+              <span className="h-10 w-10 shrink-0 rounded-2xl bg-s-bg sm:h-12 sm:w-12" />
+            )}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="text-lg font-black">{c.author || "Someone"}</span>
@@ -91,8 +106,16 @@ export function CommentList({ comments }: { comments: CommentRow[] }) {
                   </Chip>
                 )}
               </div>
-              <div className="mt-2 font-semibold leading-relaxed text-s-ink [&_p+p]:mt-2" dangerouslySetInnerHTML={{ __html: c.html }} />
-              <a href={`/${c.postSlug}/#comment-${c.id}`} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-sm font-extrabold text-s-rose-deep hover:underline">
+              <div
+                className="mt-2 font-semibold leading-relaxed text-s-ink [overflow-wrap:anywhere] [&_p+p]:mt-2"
+                dangerouslySetInnerHTML={{ __html: c.html }}
+              />
+              <a
+                href={`/${c.postSlug}/#comment-${c.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-flex items-center gap-1 text-sm font-extrabold text-s-rose-deep hover:underline"
+              >
                 On “{c.postTitle}” <Icon name="external" className="h-3.5 w-3.5" />
               </a>
             </div>

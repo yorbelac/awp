@@ -24,14 +24,23 @@ async function Load({ searchParams }: { searchParams: Promise<Record<string, str
   const messages = chosen ? await getConversation(chosen) : null;
   return (
     <div>
-      <PageHeader title="Milo" sub="Your site's chat companion: what people asked, and how Milo talks." />
-      <Tabs
-        active={tab}
-        tabs={[
-          { key: "chats", label: "Chats", icon: "milo", href: "/admin/milo/", count: conversations.filter((c) => !c.trashed && !c.archived).length },
-          { key: "settings", label: "Settings", icon: "settings", href: "/admin/milo/?tab=settings" },
-        ]}
-      />
+      {/* On a phone, an open chat gets the whole screen. */}
+      <div className={tab === "chats" && chosen ? "max-lg:hidden" : ""}>
+        <PageHeader title="Milo" sub="Your site's chat companion: what people asked, and how Milo talks." />
+        <Tabs
+          active={tab}
+          tabs={[
+            {
+              key: "chats",
+              label: "Chats",
+              icon: "milo",
+              href: "/admin/milo/",
+              count: conversations.filter((c) => !c.trashed && !c.archived).length,
+            },
+            { key: "settings", label: "Settings", icon: "settings", href: "/admin/milo/?tab=settings" },
+          ]}
+        />
+      </div>
       {tab === "chats" ? (
         <Chats conversations={conversations} chosen={chosen} messages={messages} settings={settings} />
       ) : (
