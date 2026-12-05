@@ -42,3 +42,6 @@ next-env.d.ts
 
 # extracted site content (contains private posts) - never commit
 /.data
+
+# Database backups (scripts/backup-db.mjs): contain private posts, never commit
+/backups/

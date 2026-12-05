@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // WordPress URLs end in a slash: /post-slug/, /category/personal/
   trailingSlash: true,
+  // The Launchpad serves this file to the owner's AI assistant (src/app/admin/playbook).
+  outputFileTracingIncludes: { "/admin/playbook/[key]": ["./src/lib/admin/playbook.md"] },
   turbopack: {
     rules: {
       "*.css": {

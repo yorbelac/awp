@@ -4,8 +4,8 @@ The website at amandawarriorprincess.com, moved off WordPress into a Next.js app
 reads the same as the WordPress site did (OceanWP theme), keeps every post, page, image and URL,
 and stores its content in Postgres (Neon) and its media in Vercel Blob.
 
-This is not a WordPress rebuild: there is no wp-admin. Editing tools will be added over time, and
-`/admin` will hold the setup guide (Launchpad) for running your own copy.
+This is not a WordPress rebuild: there is no wp-admin. The owner changes the site by asking an AI
+assistant (Claude or Codex), set up through the Launchpad at `/admin` (see below).
 
 ## How it fits together
 
@@ -66,15 +66,48 @@ Everything is read-only on the WordPress side.
 
 `node scripts/check-excerpts.ts` checks the rebuilt excerpts against WordPress's own.
 
+## The Launchpad (`/admin`)
+
+Sets up the owner's own computer so their AI assistant (Claude Desktop or the Codex app) can change
+the site. Communication is one way: the owner gets one message and does the rest with their
+assistant. Their assistant reports back by committing `launchpad/progress.md` to this repo.
+
+What it does: the owner signs in with a password, chooses Claude or ChatGPT, follows a few install
+steps, and pastes one message into their assistant. The message points the assistant at the
+playbook (`src/lib/admin/playbook.md`, served at a link only shown after signing in). The
+assistant then installs the tools, connects GitHub, uses the **Give access** box to add the
+owner's GitHub account as a collaborator here (and accepts the invite itself), copies the code to
+`~/Projects/awp`, gets the live keys into `.env.local` through a one-time code from the **Get a
+code** box, and checks that its pushes go live.
+
+| Setting (Vercel, Production) | What it is |
+| --- | --- |
+| `ADMIN_PASSWORD` | Opens `/admin`. Changing it signs everyone out and changes the playbook link and the refresh key. |
+| `GITHUB_INVITE_TOKEN` | Fine-grained GitHub token for **this repo only**, permission **Administration: Read and write**, nothing else. Used only by **Give access**. |
+| `GITHUB_REPO` | Optional `owner/name`. Defaults to the repo Vercel deploys from. |
+
+Endpoints: `/admin/playbook/<key>/` (the playbook), `POST /admin/api/local-keys/` (one-time code →
+`.env.local`; codes last 15 minutes, work once, stored hashed in `admin_codes`),
+`POST /admin/api/refresh-content/` (makes the live site show database changes;
+`scripts/refresh-live.mjs`).
+
+Before sending the owner the message: sign in at `/admin`, check both boxes show no "Not switched
+on yet", and try **Give access** with a username that already has access (yours) to check the token.
+
+Safety scripts for working on live data: `scripts/backup-db.mjs` (every table → `backups/`, never
+committed) and `scripts/restore-db.mjs <file> [--yes]` (puts it back in one transaction).
+
 ## Launch checklist (after hand-off)
 
 While the site is being built it tells search engines to stay away, so this copy doesn't compete
 with the live WordPress site. Once amandawarriorprincess.com points at this site:
 
+- [ ] **Remove `GITHUB_INVITE_TOKEN`** from Vercel once the owner's account has access, and delete
+      the token on GitHub.
 - [ ] **Turn search indexing back on:** in Vercel → Project → Settings → Environment Variables, add
       `ALLOW_INDEXING` = `true` for **Production only**, then redeploy. Check with
       `curl -sI https://amandawarriorprincess.com/ | grep -i x-robots-tag` (it should print nothing).
 
 ## Never commit
 
-`.data/` (private posts), `.env*` (credentials), and any WordPress backup.
+`.data/` and `backups/` (private posts), `.env*` (credentials), and any WordPress backup.
