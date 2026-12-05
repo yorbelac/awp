@@ -1,16 +1,109 @@
 @import "tailwindcss";
 
-/* The Launchpad (/admin). Kept apart from the site's WordPress theme CSS. */
+/*
+ * The Launchpad (/admin). Kept apart from the site's WordPress theme CSS. Same look as the class
+ * Launchpad's slides: dark, glass panels, a warm accent for Claude and a cool one for Codex.
+ */
 
-@theme inline {
-  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
-  --color-accent: #13aff0;
-  --color-accent-dark: #0b7fb3;
+.deck {
+  --deck-bg: #0b0a09;
+  --deck-fg: #f6f2ec;
+  --deck-fg-2: #b9b2a8;
+  --deck-fg-3: #7d766d;
+  --deck-panel: rgba(255, 255, 255, 0.045);
+  --deck-panel-2: rgba(255, 255, 255, 0.085);
+  --deck-border: rgba(255, 255, 255, 0.1);
+  --deck-accent: #ef6c4f;
+  --deck-accent-2: #f5b06a;
+  --deck-glow-a: rgba(239, 108, 79, 0.28);
+  --deck-glow-b: rgba(52, 168, 146, 0.18);
+  --deck-dots: rgba(255, 255, 255, 0.07);
+  color-scheme: dark;
+}
+/* Codex gets a cooler blue/violet accent, so it's obvious at a glance which path they're on. */
+.deck[data-ai="codex"] {
+  --deck-bg: #08090c;
+  --deck-accent: #5b8cff;
+  --deck-accent-2: #a78bfa;
+  --deck-glow-a: rgba(91, 140, 255, 0.26);
+  --deck-glow-b: rgba(167, 139, 250, 0.18);
 }
 
-.admin-root {
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --color-deck-bg: var(--deck-bg);
+  --color-deck-fg: var(--deck-fg);
+  --color-deck-fg-2: var(--deck-fg-2);
+  --color-deck-fg-3: var(--deck-fg-3);
+  --color-deck-panel: var(--deck-panel);
+  --color-deck-panel-2: var(--deck-panel-2);
+  --color-deck-border: var(--deck-border);
+  --color-deck-accent: var(--deck-accent);
+  --color-deck-accent-2: var(--deck-accent-2);
+}
+
+.deck {
+  position: relative;
   min-height: 100vh;
-  background: #f6f8fa;
-  color: #1f2328;
-  font-family: var(--font-sans);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 50% at 15% 0%, var(--deck-glow-a), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 95% 35%, var(--deck-glow-b), transparent 70%),
+    var(--deck-bg);
+  color: var(--deck-fg);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background 600ms ease;
+}
+.deck ::selection {
+  background: var(--deck-accent);
+  color: #fff;
+}
+
+.deck-dots {
+  background-image: radial-gradient(var(--deck-dots) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse at 50% 20%, black 20%, transparent 70%);
+}
+
+.deck-gradient-text {
+  background: linear-gradient(100deg, var(--deck-accent) 10%, var(--deck-accent-2) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* Tight tracking pushes the last glyph past the box, and the gradient only paints inside the box. */
+  padding-right: 0.1em;
+  margin-right: -0.1em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.deck-caret {
+  animation: caret-blink 1.1s steps(1) infinite;
+}
+
+@keyframes build-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.build-in {
+  animation: build-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .build-in,
+  .deck-caret {
+    animation: none;
+  }
 }

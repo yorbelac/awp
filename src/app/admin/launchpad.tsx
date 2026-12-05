@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { B, Badge, Callout, G, Go, glass, heading } from "./ui";
 
 type Ai = "claude" | "codex";
 type Os = "windows" | "mac";
@@ -9,6 +10,8 @@ const AI_NAME: Record<Ai, string> = { claude: "Claude", codex: "Codex" };
 const subscribe = () => () => {};
 const getOrigin = () => window.location.origin;
 const getServerOrigin = () => "";
+
+type Step = { title: string; time: string; body: ReactNode; action?: ReactNode };
 
 /**
  * What the owner sees after signing in: pick an assistant, install it, then paste one message.
@@ -26,35 +29,37 @@ export function Launchpad({ playbookPath }: { playbookPath: string }) {
     setOs(/Mac/i.test(navigator.userAgent) ? "mac" : "windows");
   }, []);
 
+  // Codex gets the cool accent across the whole page, as in the class Launchpad.
+  useEffect(() => {
+    const root = document.getElementById("launchpad");
+    if (root) root.dataset.ai = ai ?? "claude";
+  }, [ai]);
+
   const chooseAi = (a: Ai) => {
     localStorage.setItem("launchpad-ai", a);
     setAi(a);
   };
 
+  const site = origin.replace(/^https?:\/\//, "");
   const message = ai
-    ? `Hi ${AI_NAME[ai]}! I own the website ${origin.replace(/^https?:\/\//, "")} and I'd like to be able to change it just by asking you. ` +
+    ? `Hi ${AI_NAME[ai]}! I own the website ${site} and I'd like to be able to change it just by asking you. ` +
       `Please download ${origin}${playbookPath} , read the whole file (it's written for you), and follow it step by step to set up my computer. ` +
       `I'm not technical, so please do as much as you can for me, and tell me exactly when I need to click or type something.`
     : "";
 
-  const steps: { title: string; body: ReactNode }[] = [];
+  const steps: Step[] = [];
   if (ai === "claude") {
     steps.push({
       title: "Your Claude account",
-      body: (
-        <>
-          <p>
-            Sign up or sign in at <A href="https://claude.ai/upgrade">claude.ai</A>. You need the <B>Pro</B> plan or
-            higher: the free plan can&apos;t work on websites.
-          </p>
-        </>
-      ),
+      time: "3 min",
+      body: <p>New to Claude? Sign up with your email or Google account.</p>,
+      action: <Go href="https://claude.ai/upgrade">Open claude.ai</Go>,
     });
     steps.push({
       title: "Install Claude Desktop",
+      time: "3 min",
       body: (
         <p>
-          <A href="https://claude.ai/download">Download Claude</A>.{" "}
           {os === "mac" ? (
             <>
               Open the download and drag <B>Claude</B> into <B>Applications</B>.
@@ -62,185 +67,291 @@ export function Launchpad({ playbookPath }: { playbookPath: string }) {
           ) : (
             <>Run the installer.</>
           )}{" "}
-          Open it and sign in.
+          Open Claude and sign in.
         </p>
       ),
+      action: <Go href="https://claude.ai/download">Download Claude</Go>,
     });
     if (os === "windows") {
       steps.push({
-        title: "Install Git (Windows only)",
+        title: "Windows only: install Git",
+        time: "3 min",
         body: (
-          <p>
-            Claude needs one small helper first. <A href="https://git-scm.com/downloads/win">Download Git</A>, run it, and
-            click <B>Next</B> on every screen. Then close Claude completely (right-click its icon near the clock and
-            choose <B>Quit</B>) and open it again.
-          </p>
+          <>
+            <p>Claude needs one small helper called Git before it can work on your computer.</p>
+            <Callout icon="👉">
+              Run the installer and click <B>Next</B> on every screen. The default choices are fine.
+            </Callout>
+          </>
         ),
+        action: <Go href="https://git-scm.com/downloads/win">Download Git</Go>,
       });
     }
     steps.push({
-      title: "Open the Code tab",
+      title: "Open Claude's Code tab",
+      time: "2 min",
       body: (
-        <p>
-          In Claude, click <B>Code</B> at the top. When it asks for a folder, choose <B>Documents</B>. Whenever Claude
-          asks permission to do something on your computer, click <B>Allow</B>.
-        </p>
+        <>
+          <p>
+            {os === "windows" && (
+              <>
+                Restart Claude so it notices Git: right-click its icon near the clock, choose <B>Quit</B>, and open it
+                again.{" "}
+              </>
+            )}
+            Click <B>Code</B> at the top. When it asks for a folder, choose <B>Documents</B>.
+          </p>
+          <Callout icon="✅">
+            Claude asks before it runs anything on your computer. When you see those prompts, click <B>Allow</B>. It
+            explains each one first.
+          </Callout>
+        </>
       ),
     });
   } else if (ai === "codex") {
     steps.push({
       title: "Your ChatGPT account",
-      body: (
-        <p>
-          Codex comes with ChatGPT. You need <B>Plus</B> or higher (
-          <A href="https://chatgpt.com/pricing">see plans</A>). On the free plan it runs out before setup is done.
-        </p>
-      ),
+      time: "1 min",
+      body: <p>Codex comes with ChatGPT, so you use the account you already have. Nothing new to sign up for.</p>,
+      action: <Go href="https://chatgpt.com/pricing">See ChatGPT plans</Go>,
     });
     steps.push({
       title: "Install the Codex app",
+      time: "3 min",
       body: (
         <p>
-          <A href="https://developers.openai.com/codex/app">Download Codex</A>.{" "}
           {os === "mac" ? (
             <>
               Open the download and drag <B>Codex</B> into <B>Applications</B>.
             </>
           ) : (
             <>
-              It opens the <B>Microsoft Store</B>: click <B>Get</B>.
+              It opens the <B>Microsoft Store</B>. Click <B>Get</B>.
             </>
           )}{" "}
-          Open it and sign in with your ChatGPT account.
+          Then open Codex and sign in with your ChatGPT account.
         </p>
       ),
+      action: <Go href="https://developers.openai.com/codex/app">Download Codex</Go>,
     });
     steps.push({
-      title: "Choose a folder",
+      title: "Point Codex at a folder",
+      time: "2 min",
       body: (
-        <p>
-          When Codex asks which folder to work in, choose <B>Documents</B>, then start a new chat. Whenever Codex asks to
-          install something or go online, <B>approve</B> it.
-        </p>
+        <>
+          <p>
+            When Codex asks which folder or project to work in, choose <B>Documents</B>. Then start a new chat.
+          </p>
+          <Callout icon="✅">
+            Codex asks before it does anything outside that folder, like installing tools or going online. When you see
+            those requests, <B>approve</B> them. It explains each one first.
+          </Callout>
+        </>
       ),
     });
   }
+  const total = steps.length + 1;
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-3xl font-semibold">Welcome to your Launchpad</h1>
-        <p className="mt-3 text-lg text-gray-600">
-          In about 30 minutes, you&apos;ll be able to change your website just by asking an AI assistant in plain
-          English. The assistant does the technical work. You only click where it tells you to.
+    <div className="space-y-20">
+      <header className="build-in">
+        <Badge>Launchpad · {site || "your website"}</Badge>
+        <h1 className={`${heading} mt-6 text-[clamp(2.8rem,8vw,5.5rem)]`}>
+          Change your website by <G>just asking</G>.
+        </h1>
+        <p className="mt-6 max-w-[46ch] text-[clamp(1.1rem,2vw,1.4rem)] leading-relaxed text-deck-fg-2">
+          In about 30 minutes, an AI assistant will be set up on your computer. After that, you tell it what you want in
+          plain English, and it does the technical work.
         </p>
       </header>
 
-      <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold">Which do you pay for already?</h2>
-        <p className="mt-1 text-gray-600">Either works. If you pay for neither, choose Claude.</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Choice on={ai === "claude"} onClick={() => chooseAi("claude")} title="Claude" note="Pro plan or higher" />
-          <Choice on={ai === "codex"} onClick={() => chooseAi("codex")} title="ChatGPT" note="Plus plan or higher (uses Codex)" />
+      <section>
+        <h2 className={`${heading} text-[clamp(1.8rem,4vw,2.75rem)]`}>Which do you pay for already?</h2>
+        <p className="mt-3 text-lg text-deck-fg-2">Either works. If you pay for neither, choose Claude.</p>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <BigChoice
+            on={ai === "claude"}
+            onClick={() => chooseAi("claude")}
+            title="Claude"
+            note={
+              <>
+                <B>Pro</B> plan or higher
+              </>
+            }
+          />
+          <BigChoice
+            on={ai === "codex"}
+            onClick={() => chooseAi("codex")}
+            title="ChatGPT"
+            note={
+              <>
+                <B>Plus</B> plan or higher (it comes with Codex)
+              </>
+            }
+          />
         </div>
         {ai && (
-          <div className="mt-4 flex items-center gap-3 text-sm text-gray-600">
-            <span>Your computer:</span>
-            <Choice small on={os === "windows"} onClick={() => setOs("windows")} title="Windows" />
-            <Choice small on={os === "mac"} onClick={() => setOs("mac")} title="Mac" />
+          <div className="mt-5 flex flex-wrap items-center gap-2 text-deck-fg-2">
+            <span className="mr-1">Your computer:</span>
+            <Pill on={os === "windows"} onClick={() => setOs("windows")}>
+              Windows
+            </Pill>
+            <Pill on={os === "mac"} onClick={() => setOs("mac")}>
+              Mac
+            </Pill>
           </div>
         )}
       </section>
 
       {ai && (
-        <ol className="space-y-4">
+        <ol className="space-y-6">
           {steps.map((s, i) => (
-            <Step key={s.title} n={i + 1} title={s.title}>
-              {s.body}
-            </Step>
+            <StepCard key={s.title} n={i + 1} total={total} step={s} />
           ))}
-          <Step n={steps.length + 1} title={`Paste this message into ${AI_NAME[ai]}`}>
-            <p>
-              Copy it, paste it into {AI_NAME[ai]}&apos;s chat, and press <B>Enter</B>. {AI_NAME[ai]} takes it from
-              there and tells you whenever it needs you. Keep this page open: it will ask you to use the two boxes below.
-            </p>
-            <CopyBlock text={message} />
-            <p className="mt-3 text-sm text-gray-500">
-              If you stop halfway (a restart, a closed window), paste the same message again. It picks up where it left
-              off.
-            </p>
-          </Step>
+          <StepCard
+            n={total}
+            total={total}
+            step={{
+              title: `Paste this message into ${AI_NAME[ai]}`,
+              time: "1 min",
+              body: (
+                <>
+                  <p>
+                    Copy it, paste it into {AI_NAME[ai]}&apos;s chat, and press <B>Enter</B>. {AI_NAME[ai]} takes it from
+                    there and tells you whenever it needs you.
+                  </p>
+                  <PromptWindow text={message} to={AI_NAME[ai]} />
+                  <Callout icon="🔁">
+                    Stopped halfway (a restart, a closed window)? Paste the same message again. It picks up where it
+                    left off. Keep this page open: it will ask you to use the two buttons below.
+                  </Callout>
+                </>
+              ),
+            }}
+          />
         </ol>
       )}
     </div>
   );
 }
 
-function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+function StepCard({ n, total, step }: { n: number; total: number; step: Step }) {
   return (
-    <li className="flex gap-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-white">
-        {n}
-      </span>
-      <div className="min-w-0 flex-1 space-y-2">
-        <h3 className="text-lg font-semibold">{title}</h3>
-        {children}
+    <li className={`${glass} build-in grid gap-6 rounded-3xl p-6 sm:grid-cols-[auto_1fr] sm:gap-10 sm:p-10`}>
+      <div className="sm:w-28">
+        <div
+          aria-hidden
+          className="deck-gradient-text font-sans text-[clamp(4.5rem,10vw,7rem)] font-bold leading-[0.85] tracking-[-0.08em]"
+        >
+          {String(n).padStart(2, "0")}
+        </div>
+        <div className="mt-3 flex gap-1">
+          {Array.from({ length: total }, (_, i) => (
+            <span key={i} className={`h-1 flex-1 rounded-full ${i < n ? "bg-deck-accent" : "bg-deck-border"}`} />
+          ))}
+        </div>
+      </div>
+      <div className="min-w-0 space-y-4 text-lg leading-relaxed text-deck-fg-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge>
+            Step {n} of {total}
+          </Badge>
+          <span className="font-mono text-sm text-deck-fg-3">⏱ {step.time}</span>
+        </div>
+        <h3 className={`${heading} text-[clamp(1.7rem,3.5vw,2.4rem)]`}>{step.title}</h3>
+        {step.body}
+        {step.action && <div className="pt-1">{step.action}</div>}
       </div>
     </li>
   );
 }
 
-function Choice({
-  on,
-  onClick,
-  title,
-  note,
-  small,
-}: {
-  on: boolean;
-  onClick: () => void;
-  title: string;
-  note?: string;
-  small?: boolean;
-}) {
+function BigChoice({ on, onClick, title, note }: { on: boolean; onClick: () => void; title: string; note: ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`rounded-xl border-2 text-left transition ${small ? "px-3 py-1" : "p-4"} ${
-        on ? "border-accent bg-sky-50" : "border-gray-200 hover:border-gray-300"
+      className={`rounded-3xl border p-6 text-left backdrop-blur-xl transition hover:-translate-y-0.5 ${
+        on
+          ? "border-deck-accent bg-deck-panel-2 shadow-[0_0_0_1px_var(--deck-accent),0_24px_70px_-30px_var(--deck-accent)]"
+          : "border-deck-border bg-deck-panel hover:bg-deck-panel-2"
       }`}
     >
-      <span className="block font-semibold">{title}</span>
-      {note && <span className="block text-sm text-gray-600">{note}</span>}
+      <span className={`block text-3xl font-semibold tracking-tight ${on ? "deck-gradient-text" : "text-deck-fg"}`}>
+        {title}
+      </span>
+      <span className="mt-2 block text-deck-fg-2">{note}</span>
     </button>
   );
 }
 
-function CopyBlock({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
+function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <div className="mt-3">
-      <p className="rounded-lg bg-gray-100 p-4 text-[15px] leading-relaxed break-words">{text}</p>
-      <button
-        type="button"
-        onClick={async () => {
-          await navigator.clipboard.writeText(text);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2500);
-        }}
-        className="mt-3 rounded-lg bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accent-dark"
-      >
-        {copied ? "Copied ✓" : "Copy the message"}
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`rounded-full border px-4 py-1.5 text-sm font-medium transition ${
+        on ? "border-deck-accent bg-deck-accent text-white" : "border-deck-border bg-deck-panel hover:bg-deck-panel-2"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 
-const B = ({ children }: { children: ReactNode }) => <strong className="font-semibold">{children}</strong>;
-const A = ({ href, children }: { href: string; children: ReactNode }) => (
-  <a href={href} target="_blank" rel="noreferrer" className="font-medium text-accent-dark underline">
-    {children}
-  </a>
-);
+/** Copy text, falling back to the legacy API where the async clipboard isn't allowed. */
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  }
+}
+
+/** The message to paste, shown as an app window, like the class Launchpad. */
+function PromptWindow({ text, to }: { text: string; to: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className={`${glass} overflow-hidden rounded-3xl shadow-[0_40px_120px_-40px_var(--deck-glow-a)]`}>
+      <div className="flex items-center gap-2 border-b border-deck-border px-5 py-3">
+        <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
+        <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
+        <span className="h-3 w-3 rounded-full bg-[#28c840]" />
+        <span className="ml-3 text-xs font-medium text-deck-fg-3">Message to {to}</span>
+      </div>
+      <div className="p-6">
+        <p className="font-mono text-[15px] leading-relaxed break-words text-deck-fg">
+          <span className="text-deck-accent">›</span> {text}
+          <span className="deck-caret ml-1 inline-block h-[1.1em] w-[0.55em] translate-y-[0.2em] bg-deck-accent" />
+        </p>
+        <button
+          type="button"
+          onClick={async () => {
+            if (!(await copyText(text))) return;
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1800);
+          }}
+          className={`mt-6 rounded-2xl px-6 py-3 font-semibold transition ${
+            copied
+              ? "bg-emerald-500 text-white"
+              : "bg-deck-accent text-white shadow-[0_10px_40px_-10px_var(--deck-accent)] hover:brightness-110"
+          }`}
+        >
+          {copied ? "✓ Copied" : "Copy message"}
+        </button>
+      </div>
+    </div>
+  );
+}

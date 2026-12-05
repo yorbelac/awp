@@ -45,8 +45,10 @@ you read and change locally is the real website's content. So:
 - **Never delete content** (posts, pages, comments, media) without a backup and the owner's clear yes.
 - **Privacy:** only posts with status `publish` are public. Private posts and drafts must stay private, and
   password-protected posts stay behind their password.
-- **After changing content in the database,** run `node --env-file=.env.local scripts/refresh-live.mjs` so the live
-  site shows it right away (it caches content otherwise).
+- **After changing content in the database from this computer,** run
+  `node --env-file=.env.local scripts/refresh-live.mjs` so the live site shows it right away (it caches content
+  otherwise). Editing pages you build into the site itself should call `updateTag("content")` (from `next/cache`) in
+  their Server Action after saving, so their changes show immediately without this script.
 - If the keys stop working (errors about the database or a refused refresh), get fresh ones: ask the owner to open
   the Launchpad (`/admin`), click **Get a code** and tell you the code, then follow the Launchpad playbook's Phase 4
   step 3 (`curl … /admin/api/local-keys/ -o .env.local`).
