@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/admin/icons";
-import { Button, card, inputClass, useRun } from "@/components/admin/kit";
+import { Button, card, inputClass, Toggle, useRun } from "@/components/admin/kit";
 import type { MiloSettings } from "@/lib/admin/data";
 import { saveMiloSettings } from "../actions";
 
 const SWATCHES = ["#34495e", "#e2557f", "#8b78ec", "#24a77b", "#3d8fd6", "#d48a1f", "#f472b6", "#3d2c3a"];
 
-export function MiloSettingsForm({ settings }: { settings: MiloSettings }) {
+export function MiloSettingsForm({ settings, hasKey }: { settings: MiloSettings; hasKey: boolean }) {
   const [s, setS] = useState(settings);
   const { busy, run } = useRun();
   const set =
@@ -19,9 +19,19 @@ export function MiloSettingsForm({ settings }: { settings: MiloSettings }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
       <div className={`${card} space-y-6 p-5 sm:p-8`}>
-        <div className="flex items-start gap-3 rounded-2xl bg-s-lilac-soft p-4 font-semibold text-s-lilac">
-          <Icon name="sparkle" className="mt-0.5 h-5 w-5" />
-          <p>Milo isn&apos;t answering on the new site yet. These settings are kept so Milo comes back just the way you set it up.</p>
+        <div className="flex items-center gap-4 rounded-2xl bg-s-lilac-soft p-4">
+          <Icon name="sparkle" className="h-5 w-5 shrink-0 text-s-lilac" />
+          <div className="flex-1">
+            <p className="font-extrabold">Milo answers visitors</p>
+            <p className="text-sm font-semibold text-s-ink-3">
+              {!hasKey
+                ? "Milo can't answer yet: the OpenAI key isn't set up for the site."
+                : s.enabled
+                  ? "On: the chat button shows on every page. Save to apply."
+                  : "Off: visitors don't see the chat button. Save to apply."}
+            </p>
+          </div>
+          <Toggle checked={s.enabled} onChange={set("enabled")} label="Milo answers visitors" />
         </div>
 
         <div className="grid gap-6 sm:grid-cols-2">

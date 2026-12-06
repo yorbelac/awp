@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getMenu, getSettings } from "@/lib/content";
+import { getMiloPublic } from "@/lib/milo";
 import { HeaderNav, ScrollTop } from "./header-nav";
+import { MiloChat } from "./milo-chat";
 import { Sidebar } from "./sidebar";
 
 /**
@@ -21,7 +23,7 @@ export async function SiteFrame({
   calendarMonth?: { year: number; month: number };
   children: ReactNode;
 }) {
-  const [settings, menu] = await Promise.all([getSettings(), getMenu()]);
+  const [settings, menu, milo] = await Promise.all([getSettings(), getMenu(), getMiloPublic()]);
   const layout = sidebar ? "has-sidebar content-right-sidebar" : "content-full-width content-max-width";
 
   return (
@@ -95,6 +97,7 @@ export async function SiteFrame({
         </footer>
       </div>
       <ScrollTop />
+      {milo && <MiloChat settings={milo} />}
     </div>
   );
 }

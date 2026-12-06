@@ -188,6 +188,13 @@ export function Editor({ post, allTerms, revisions }: { post: PostFull; allTerms
                   ? "Not on the site yet."
                   : "Kept, but not shown on the site."}
             </p>
+            {post.type === "post" && status === "publish" && !locked && (post.emailStatus === null || post.emailStatus === "failed") && (
+              <p className="mt-1 text-sm font-semibold text-s-ink-3">
+                {post.emailStatus === "failed"
+                  ? "The email to your subscribers didn't go out. Saving tries again."
+                  : "Saving it emails it to your subscribers."}
+              </p>
+            )}
             <div className="mt-4 flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 font-extrabold">
                 <Icon name={locked ? "lock" : "unlock"} className="h-5 w-5 text-s-rose" /> Password

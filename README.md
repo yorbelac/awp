@@ -92,6 +92,11 @@ code** box, and checks that its pushes go live.
 | `ADMIN_PASSWORD` | Opens `/admin`. Changing it signs everyone out and changes the playbook link and the refresh key. |
 | `GITHUB_INVITE_TOKEN` | Fine-grained GitHub token for **this repo only**, permission **Administration: Read and write**, nothing else. Used only by **Give access**. |
 | `GITHUB_REPO` | Optional `owner/name`. Defaults to the repo Vercel deploys from. |
+| `OPENAI_API_KEY` | The OpenAI key Milo answers with (the one the WordPress plugin used). Without it, Milo stays hidden. |
+| `RESEND_API_KEY` | Resend key (permission **Sending access**, domain amandawarriorprincess.com) for the new-post emails. Without it, posts go live without an email. |
+| `EMAIL_FROM` | Optional. The address emails come from (on the domain verified in Resend). Defaults to `posts@amandawarriorprincess.com`; the name shown is the site's title. |
+| `EMAIL_REPLY_TO` | Optional. Where replies to the emails go. |
+| `SITE_URL` | Optional. The site's public address, for links in emails. Defaults to the project's production domain on Vercel. |
 
 Endpoints: `/admin/playbook/<key>/` (the playbook), `POST /admin/api/local-keys/` (one-time code →
 `.env.local`; codes last 15 minutes, work once, stored hashed in `admin_codes`),
@@ -117,8 +122,8 @@ Server Actions in `actions.ts`), `src/components/admin/` (shared pieces), `src/l
 | Pages | A card per page (Home plus pages the owner made), each with **Copy prompt** for their assistant. |
 | Posts | List, then a simple editor (Tiptap). Galleries, videos and layouts from WordPress are "kept blocks": shown and movable, never rewritten. Status, password, date, tags, featured picture. Every save keeps the previous version in `revisions` (last 50; **History** brings one back). |
 | Media | Uploads go straight to Blob (`/admin/api/media-upload/`), then `registerUpload` makes AVIF and WebP copies with sharp (`src/lib/admin/images.ts`). |
-| Milo | The WordPress chat assistant's conversations (`milo_messages`) and settings (`settings` key `milo`). Milo doesn't answer on this site yet. |
-| Comments, Subscribers | Show/hide comments; the email list (`subscribers`), with CSV import and download. Nothing sends email yet. |
+| Milo | The WordPress chat assistant's conversations (`milo_messages`) and settings (`settings` key `milo`). Milo answers on every page when switched on in Milo → Settings and `OPENAI_API_KEY` is set (`src/lib/milo.ts`, `src/app/api/milo/`). |
+| Comments, Subscribers | Show/hide comments; the email list (`subscribers`), with CSV import and download. Visitors sign up with the subscribe box under each post and the pop-up (`src/components/site/subscribe.tsx`). When a post first goes live, every active subscriber gets an email (title, picture, opening words, a Read more link) through Resend, once per post (`post_emails`; `src/lib/post-emails.ts`). Each email has the subscriber's own link to `/unsubscribe/`, plus one-click unsubscribe (`POST /api/unsubscribe/`). Signing up on the site sends a confirmation email first (`/confirm/`); until it's clicked the address is "Waiting to confirm" and gets nothing. Without `RESEND_API_KEY`, sign-ups are added straight away (`src/lib/subscribers.ts`). Pages, hidden and password-protected posts aren't emailed. |
 | Settings | Name and picture, site title and icon, the **status** (stored as the tagline), the menu. |
 
 Deleting anything moves it to the Trash (`trashed_at`); only **Delete forever** in the Trash

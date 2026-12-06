@@ -12,11 +12,19 @@ import { assertAdmin } from "@/lib/admin/auth";
 import { db, getConversation, getMiloSettings, listMedia, type ChatMessage, type MediaRow, type MenuItem, type MiloSettings } from "@/lib/admin/data";
 import { IMAGE_TYPES, processImage } from "@/lib/admin/images";
 import { hashPassword } from "@/lib/post-password";
+import { emailNewPost, type EmailOutcome } from "@/lib/post-emails";
 
 export type Result = { ok: boolean; message?: string };
 
 const fail = (message: string): Result => ({ ok: false, message });
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** What to add to "Saved" when a post going live was emailed to subscribers. */
+function emailNote(outcomes: EmailOutcome[]): string {
+  const sent = outcomes.reduce((n, o) => n + (o && "sent" in o ? o.sent : 0), 0);
+  if (outcomes.some((o) => o && "error" in o)) return ", but the email to subscribers didn't go out. Save again to retry.";
+  return outcomes.some((o) => o && "sent" in o) ? ` and emailed to ${plural(sent, "subscriber")}` : "";
+}
 
 /* ----------------------------------------------------------------------------------------------
  * Posts and pages
@@ -127,7 +135,9 @@ export async function savePost(input: PostInput): Promise<Result & { slug?: stri
   }
   await setTerms(input.id, input.terms);
   updateTag("content");
-  return { ok: true, message: "Saved", slug };
+  // Going live for the first time sends the new-post email.
+  const emailed = input.status === "publish" ? await emailNewPost(input.id) : null;
+  return { ok: true, message: `Saved${emailNote([emailed])}`, slug };
 }
 
 export async function createPost(type: "post" | "page") {
@@ -199,7 +209,9 @@ export async function bulkPosts(ids: number[], action: PostBulk, password?: stri
     destroy: "deleted for good",
     duplicate: "duplicated as drafts",
   };
-  return { ok: true, message: `${plural(n, "item")} ${done[action]}` };
+  const emailed = [];
+  if (action === "publish") for (const id of ids) emailed.push(await emailNewPost(id));
+  return { ok: true, message: `${plural(n, "item")} ${done[action]}${emailNote(emailed)}` };
 }
 
 export async function restoreRevision(revisionId: number): Promise<Result> {
@@ -325,10 +337,12 @@ export async function saveMiloSettings(s: MiloSettings): Promise<Result> {
   await assertAdmin();
   const hex = /^#[0-9a-f]{6}$/i;
   if (!hex.test(s.headerColor) || !hex.test(s.accentColor)) return fail("Pick the colours from the colour boxes.");
+  if (typeof s.enabled !== "boolean") return fail("Something went wrong. Please reload the page.");
   const current = await getMiloSettings();
   const value = { ...current, ...s };
   await db()`insert into settings (key, value) values ('milo', ${JSON.stringify(value)}::jsonb)
              on conflict (key) do update set value = excluded.value`;
+  updateTag("milo"); // the chat window on the site
   refresh();
   return { ok: true, message: "Milo's settings are saved" };
 }

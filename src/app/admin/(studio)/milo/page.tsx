@@ -44,7 +44,7 @@ async function Load({ searchParams }: { searchParams: Promise<Record<string, str
       {tab === "chats" ? (
         <Chats conversations={conversations} chosen={chosen} messages={messages} settings={settings} />
       ) : (
-        <MiloSettingsForm settings={settings} />
+        <MiloSettingsForm settings={settings} hasKey={!!process.env.OPENAI_API_KEY} />
       )}
     </div>
   );

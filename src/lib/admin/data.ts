@@ -71,6 +71,8 @@ export type PostFull = PostRow & {
   featuredMediaId: number | null;
   featuredPath: string | null;
   terms: string[];
+  /** The new-post email to subscribers: null if it hasn't gone out (see src/lib/post-emails.ts). */
+  emailStatus: "sending" | "sent" | "failed" | "skipped" | "wordpress" | null;
 };
 
 export async function getPostFull(id: number): Promise<PostFull | null> {
@@ -79,6 +81,7 @@ export async function getPostFull(id: number): Promise<PostFull | null> {
     `select p.id, p.type, p.status, p.slug, p.title, p.date, p.modified, p.password_hash is not null as locked,
             p.trashed_at is not null as trashed, ${WORDS.replaceAll("content_html", "p.content_html")} as words,
             p.content_html, p.excerpt, p.featured_media_id, m.path as featured_path,
+            (select status from post_emails where post_id = p.id) as email_status,
             coalesce((select json_agg(t.name order by pt.position) from post_terms pt join terms t on t.id = pt.term_id
                       where pt.post_id = p.id), '[]') as terms
      from posts p left join media m on m.id = p.featured_media_id where p.id = $1`,
@@ -102,6 +105,7 @@ export async function getPostFull(id: number): Promise<PostFull | null> {
     featuredMediaId: r.featured_media_id ? Number(r.featured_media_id) : null,
     featuredPath: r.featured_path,
     terms: r.terms,
+    emailStatus: r.email_status ?? null,
   };
 }
 
@@ -273,7 +277,8 @@ export type SubscriberRow = {
   id: number;
   email: string;
   name: string;
-  status: "active" | "unsubscribed";
+  /** "pending": signed up on the site, hasn't clicked the link in the confirmation email yet. */
+  status: "pending" | "active" | "unsubscribed";
   source: string;
   since: string;
   trashed: boolean;

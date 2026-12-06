@@ -165,3 +165,29 @@ create table if not exists subscribers (
   subscribed_at timestamptz not null default now(),
   trashed_at    timestamptz
 );
+
+-- 'pending': signed up on the site, hasn't clicked the link in the confirmation email yet. Only
+-- 'active' subscribers get new posts.
+alter table subscribers drop constraint if exists subscribers_status_check;
+alter table subscribers add constraint subscribers_status_check check (status in ('pending', 'active', 'unsubscribed'));
+-- When the last confirmation email went out (at most one an hour per address).
+alter table subscribers add column if not exists confirm_sent_at timestamptz;
+
+-- Each subscriber's private key for the unsubscribe link in their emails.
+alter table subscribers add column if not exists token uuid not null default gen_random_uuid();
+create unique index if not exists subscribers_token on subscribers (token);
+
+-- The new-post email, one row per post, so a post is emailed at most once.
+-- status: 'sending', 'sent', 'failed' (retried when the post is saved again, for 3 days),
+-- 'wordpress' (sent by the old site). 'skipped' is kept for posts deliberately not emailed.
+create table if not exists post_emails (
+  post_id    bigint primary key references posts (id) on delete cascade,
+  status     text not null check (status in ('sending', 'sent', 'failed', 'skipped', 'wordpress')),
+  recipients integer not null default 0,
+  error      text,
+  at         timestamptz not null default now()
+);
+-- The first time only: posts already live were emailed by WordPress, so they're never sent again.
+insert into post_emails (post_id, status, at)
+  select id, 'wordpress', coalesce(date, now()) from posts
+  where type = 'post' and status = 'publish' and not exists (select 1 from post_emails);

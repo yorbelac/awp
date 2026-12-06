@@ -21,7 +21,7 @@ import {
 import type { SubscriberRow } from "@/lib/admin/data";
 import { addSubscriber, bulkSubscribers, importSubscribers } from "../actions";
 
-type Filter = "active" | "unsubscribed" | "trash";
+type Filter = "active" | "pending" | "unsubscribed" | "trash";
 
 /** Reads a CSV export (e.g. WordPress.com → Subscribers → Download): finds the email, name and date columns. */
 function parseCsv(text: string) {
@@ -66,6 +66,7 @@ export function SubscriberList({ subscribers }: { subscribers: SubscriberRow[] }
   const { busy, run } = useRun();
   const match: Record<Filter, (s: SubscriberRow) => boolean> = {
     active: (s) => !s.trashed && s.status === "active",
+    pending: (s) => !s.trashed && s.status === "pending",
     unsubscribed: (s) => !s.trashed && s.status === "unsubscribed",
     trash: (s) => s.trashed,
   };
@@ -108,7 +109,9 @@ export function SubscriberList({ subscribers }: { subscribers: SubscriberRow[] }
       : [
           filter === "active"
             ? { label: "Unsubscribe", icon: "x", run: () => act("unsubscribe") }
-            : { label: "Subscribe again", icon: "heart", run: () => act("resubscribe") },
+            : filter === "pending"
+              ? { label: "Mark as confirmed", icon: "heart", run: () => act("resubscribe") }
+              : { label: "Subscribe again", icon: "heart", run: () => act("resubscribe") },
           { label: "Delete", icon: "trash", danger: true, run: () => act("trash") },
         ];
 
@@ -170,6 +173,9 @@ export function SubscriberList({ subscribers }: { subscribers: SubscriberRow[] }
           onChange={setFilter}
           options={[
             { value: "active", label: "Subscribed", count: subscribers.filter(match.active).length },
+            ...(subscribers.some(match.pending)
+              ? [{ value: "pending" as const, label: "Waiting to confirm", count: subscribers.filter(match.pending).length }]
+              : []),
             { value: "unsubscribed", label: "Unsubscribed", count: subscribers.filter(match.unsubscribed).length },
             { value: "trash", label: "Trash", count: subscribers.filter(match.trash).length },
           ]}

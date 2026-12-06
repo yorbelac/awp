@@ -18,6 +18,7 @@ import { displayTitleHtml, formatDate, isoLocal } from "@/lib/content/format";
 import { isUnlocked, postpassCookie } from "@/lib/post-password";
 import { href, PostMeta } from "./entries";
 import { Fa, Line } from "./icons";
+import { SubscribeBox, SubscribeModal } from "./subscribe";
 
 function PasswordForm({ post }: { post: Post }) {
   return (
@@ -170,7 +171,12 @@ async function Related({ post }: { post: Post }) {
 
 /** A single blog post, laid out like the theme's single post template. */
 export async function SinglePost({ post }: { post: Post }) {
-  const [media, tags, commentCount] = await Promise.all([getMedia(post.featuredMediaId), getTags(), countComments(post.id)]);
+  const [media, tags, commentCount, settings] = await Promise.all([
+    getMedia(post.featuredMediaId),
+    getTags(),
+    countComments(post.id),
+    getSettings(),
+  ]);
   const postTags = tags.filter((t) => post.tags.includes(t.slug)); // by name, as WordPress lists them
   return (
     <article id={`post-${post.id}`}>
@@ -215,6 +221,11 @@ export async function SinglePost({ post }: { post: Post }) {
       >
         <div className="entry-content clr" dangerouslySetInnerHTML={{ __html: post.contentHtml }} />
       </PasswordGate>
+      {/* Jetpack added these to every post on the WordPress site. */}
+      <div className="entry-content clr">
+        <SubscribeBox siteTitle={settings.title} />
+      </div>
+      <SubscribeModal siteTitle={settings.title} />
       {postTags.length > 0 && (
         <div className="post-tags clr">
           <span className="owp-tag-texts">Tags</span>:{" "}

@@ -13,5 +13,6 @@ export async function POST(request: Request) {
     return new Response("Not allowed\n", { status: 403 });
   }
   revalidateTag("content", { expire: 0 });
+  revalidateTag("milo", { expire: 0 });
   return Response.json({ ok: true, refreshed: "content" });
 }
