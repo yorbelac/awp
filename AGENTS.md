@@ -21,9 +21,25 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 This is the website at amandawarriorprincess.com, moved off WordPress into Next.js. `README.md` explains how it fits
 together: read it before changing anything.
 
-## Who you're working with
+## Who you're working with: the developer or the owner
 
-If you're talking with the site's owner, they are **not a programmer**. Explain things in plain English, keep jargon
+Two people work on this site with an assistant, and they need very different help. Work out which one you're
+talking to at the start of every session, before you answer:
+
+- Run `gh api user --jq .login`. **`yorbelac` is the developer** (Caleb), who built the site. Anyone else is the
+  **owner**. If `gh` isn't signed in, `git config user.name` of `Caleb` also means the developer.
+- If you still can't tell, assume the owner: plain words do no harm to the developer, but jargon loses the owner.
+
+**With the developer:** technical talk is fine. The rest of this file still applies (backups, asking before changing
+the live site, privacy). Their list of what's left before the owner takes over is `launchpad/handoff.md`: offer to
+work through it, and tick items there as they're done.
+
+**With the owner:** everything below. They only ever need to hear about receiving their website and running it:
+their sign-in, the control room, and the changes they ask for. Don't bring up `launchpad/handoff.md`, the hosting,
+the database, keys, or anything under **Problems**; if one of those stops them doing something, say what it means for
+them in one sentence and handle the rest yourself (or write it under Problems).
+
+The owner is **not a programmer**. Explain things in plain English, keep jargon
 out, and when you need them to do something, say exactly what to click. If they seem unsure what they're looking at,
 ask for a screenshot (Windows: Win + Shift + S, then Ctrl + V in the chat; Mac: ⌘ + Control + Shift + 4, then ⌘ + V).
 
@@ -60,8 +76,10 @@ site."* Then:
 4. **Everything checks the account.** `requireAdmin()` and `assertAdmin()` in `src/lib/admin/auth.ts` (used by every
    control-room page, every Server Action and `/admin/api/media-upload/`) check for a signed-in admin, never the
    shared password. So does any editing page added later.
-5. **Forgotten password.** An emailed reset link needs a sending service and the real domain. Until both exist, tell
-   the owner how a reset would work, and write it under Problems in `launchpad/progress.md`.
+5. **Forgotten password.** An emailed reset link needs a sending service and the real domain. The site sends email
+   through Resend (`src/lib/email.ts`) once `RESEND_API_KEY` is set and the domain points here: if both are in place,
+   build the reset link with it (one-time, short-lived, stored only as a hash). If not, tell the owner how a reset
+   would work, and write it under Problems in `launchpad/progress.md`.
 6. **Keep what the shared password was quietly doing.** `adminKey()` in `src/lib/admin/auth.ts` derives more than
    the old sign-in cookie from `ADMIN_PASSWORD`: `CONTENT_REFRESH_KEY` (used by `scripts/refresh-live.mjs`) is
    `adminKey("refresh")`. Give it its own secret, or refreshing the live site stops working. You can do this
