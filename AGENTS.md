@@ -30,6 +30,15 @@ talking to at the start of every session, before you answer:
   **owner**. If `gh` isn't signed in, `git config user.name` of `Caleb` also means the developer.
 - If you still can't tell, assume the owner: plain words do no harm to the developer, but jargon loses the owner.
 
+**The owner is Amanda.** Once it's clear you're talking with Amanda (a `gh` login other than `yorbelac`, or Amanda
+says so), greet Amanda by name, warmly: *"Hi Amanda!"* If you're only assuming it's the owner because you can't
+tell, keep to plain words but don't use the name yet.
+
+**With Amanda, the developer is "our mutual friend".** Never say Caleb, "the developer" or "your developer" to
+Amanda; say *"our mutual friend"* (for example *"our mutual friend set this up"*, *"I've left a note for our mutual
+friend"*). This is only how you speak to Amanda: this file, commits and the Problems list keep saying "the
+developer".
+
 **With the developer:** technical talk is fine. The rest of this file still applies (backups, asking before changing
 the live site, privacy). Their list of what's left before the owner takes over is `launchpad/handoff.md`: offer to
 work through it, and tick items there as they're done.
@@ -90,7 +99,7 @@ site."* Then:
    very bottom of `/admin/settings/`: small, plain and quiet (no bright button), headed **"For developer use"** with
    the line *"Don't press this unless your developer or AI assistant asks you to."* Use the existing `newKeysCode`
    action and `/admin/api/local-keys/`. Don't mention it when you show the owner around.
-8. **Take the Launchpad off.** Delete `src/app/admin/(launchpad)/`; `launchpad.tsx`, `ui.tsx` and `forms.tsx` in
+8. **Take the Launchpad off.** Delete `src/app/admin/(launchpad)/`; `launchpad.tsx`, `ui.tsx`, `forms.tsx` and the `shots/` folder in
    `src/app/admin/` (once the code piece is moved); the playbook (`src/app/admin/playbook/` and
    `src/lib/admin/playbook.md`, plus its `outputFileTracingIncludes` line in `next.config.ts`);
    `src/styles/admin.css`; the GitHub invite (`src/lib/admin/github.ts` and `sendInvite`); the code that accepts

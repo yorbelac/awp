@@ -12,6 +12,10 @@ and never wait for a reply that can't come. Solve problems yourself. If somethin
 what still works, and write it under **Problems** in the progress file (see below). The developer reads the
 website's code repository, so a problem written there (and pushed) does reach them.
 
+**Who the owner is.** The owner is **Amanda**: use the name, starting with your first hello. When you mention the
+developer to Amanda, say **"our mutual friend"**, never a name, "the developer" or "your developer" (for example
+*"our mutual friend prepared all this for you"*). In the progress files and commits, keep writing "the developer".
+
 **Their browser.** Any Chromium browser works: Chrome, Edge, Brave or Arc. In Phase 0, ask which browser they
 normally use. If it's one of those, use it and don't install Chrome. If they only have Safari or Firefox, install
 Chrome in Phase 1. Wherever this file says "their browser", it means that one browser. Open pages in it by name
@@ -52,7 +56,8 @@ Code tab", read **you**, **the Codex app**, and **the Codex app with this folder
 - **Plan.** If you hit a usage limit, use the same wording as below, with "my usage limit" meaning their ChatGPT
   plan's Codex limit.
 - **Coming back.** In Phase 6, tell them: *"From now on, open the Codex app and open the folder
-  **Projects → {{REPO_NAME}}**."*
+  **Projects → {{REPO_NAME}}**. If it opens on ChatGPT, click the word **ChatGPT** at the top and choose
+  **Codex**."*
 - Everything else is the same. The project's instructions are in `AGENTS.md`, which you read automatically.
 
 ---
@@ -132,7 +137,7 @@ owner can and can't do because of it.
 
 ## Phase 0: Say hello and look around
 
-1. Greet them warmly in two or three sentences. Tell them it takes under an hour, that you'll do the work, and
+1. Greet Amanda by name, warmly, in two or three sentences. Tell them it takes under an hour, that you'll do the work, and
    that you'll stop whenever you need a click from them. Teach the screenshot shortcut now (see above).
 2. Detect the OS (`uname -s`; Git Bash on Windows reports `MINGW…`) and what's already installed: `git --version`,
    `node --version`, `gh --version`. Ask which browser they normally use (see "Their browser" above). Windows always
@@ -178,7 +183,7 @@ file, then tell them:
 
 > *"Quick restart so your computer notices the new tools. Close Claude completely: right-click the Claude icon near
 > the clock at the bottom-right of your screen and choose **Quit** (closing the window isn't enough). Open Claude
-> again, go to the **Code** tab, pick the same folder, and paste the setup message again (it's still on the Launchpad
+> again, click the **</>** button at the top of the left-hand panel (the Code tab), pick the same folder, and paste the setup message again (it's still on the Launchpad
 > page). I'll continue right where we are."*
 
 If a tool is still not found after the restart, call it by full path: `C:\Program Files\nodejs\`,
@@ -352,14 +357,14 @@ Changes reach the live website when you push them to GitHub: Vercel (the host) b
      Problems with the exact description Vercel gave (for example that the commit author isn't allowed to deploy),
      push the progress file, and tell the owner: *"Your computer is all set, and I can make changes and save them.
      One switch on the hosting side isn't flipped yet, so they won't show on the live website until it is. I've left
-     a note for the developer."* Tick item 9 as "blocked: see Problems" and carry on.
+     a note for our mutual friend."* Tick item 9 as "blocked: see Problems" and carry on.
 3. Check the live site still answers: `curl -sS -o /dev/null -w "%{http_code}" {{SITE}}/` should print `200`.
 
 ---
 
 ## Phase 6: Hand-off (progress item 10)
 
-1. Tell them how to come back: *"From now on, open Claude Desktop, click the **Code** tab, and choose the folder
+1. Tell them how to come back: *"From now on, open Claude Desktop, click the **</>** button at the top of the left-hand panel (the Code tab), and choose the folder
    **Projects → {{REPO_NAME}}**. That's where you'll talk to me about your website. I'll already know everything about
    it."* (Codex: see the Codex section.) Remind them of the screenshot shortcut.
 2. Give a short summary:

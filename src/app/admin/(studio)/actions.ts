@@ -352,16 +352,33 @@ export async function loadConversation(id: string): Promise<ChatMessage[]> {
   return getConversation(id);
 }
 
-export async function bulkConversations(ids: string[], action: "archive" | "unarchive" | "trash" | "restore" | "destroy"): Promise<Result> {
+export async function bulkConversations(
+  ids: string[],
+  action: "archive" | "unarchive" | "trash" | "restore" | "destroy" | "star" | "unstar",
+): Promise<Result> {
   await assertAdmin();
   const sql = db();
   if (action === "archive") await sql`update milo_messages set archived = true where conversation_id = any(${ids})`;
   if (action === "unarchive") await sql`update milo_messages set archived = false where conversation_id = any(${ids})`;
   if (action === "trash") await sql`update milo_messages set trashed_at = now() where conversation_id = any(${ids})`;
   if (action === "restore") await sql`update milo_messages set trashed_at = null where conversation_id = any(${ids})`;
-  if (action === "destroy") await sql`delete from milo_messages where conversation_id = any(${ids}) and trashed_at is not null`;
+  if (action === "destroy") {
+    await sql`delete from milo_messages where conversation_id = any(${ids}) and trashed_at is not null`;
+    await sql`delete from milo_starred s where conversation_id = any(${ids})
+              and not exists (select 1 from milo_messages m where m.conversation_id = s.conversation_id)`;
+  }
+  if (action === "star") await sql`insert into milo_starred (conversation_id) select unnest(${ids}::text[]) on conflict do nothing`;
+  if (action === "unstar") await sql`delete from milo_starred where conversation_id = any(${ids})`;
   refresh();
-  const done = { archive: "archived", unarchive: "back in the inbox", trash: "moved to the Trash", restore: "restored", destroy: "deleted for good" };
+  const done = {
+    archive: "archived",
+    unarchive: "back in the inbox",
+    trash: "moved to the Trash",
+    restore: "restored",
+    destroy: "deleted for good",
+    star: "starred",
+    unstar: "unstarred",
+  };
   return { ok: true, message: `${plural(ids.length, "chat")} ${done[action]}` };
 }
 

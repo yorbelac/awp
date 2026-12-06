@@ -1,7 +1,18 @@
 "use client";
 
+import Image, { type StaticImageData } from "next/image";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import claudeCodeButton from "./shots/claude-code-button.png";
+import codexMenu from "./shots/codex-menu.png";
 import { B, Badge, Callout, G, Go, glass, heading } from "./ui";
+
+// The direct installer, so the owner never has to find the right file on Git's own site.
+const GIT_FOR_WINDOWS = "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe";
+
+/** A screenshot of the app, with what to click ringed in pink. */
+function Shot({ src, alt }: { src: StaticImageData; alt: string }) {
+  return <Image src={src} alt={alt} className="h-auto w-full max-w-sm rounded-2xl border border-white/15 shadow-lg" sizes="24rem" />;
+}
 
 type Ai = "claude" | "codex";
 type Os = "windows" | "mac";
@@ -61,8 +72,7 @@ export function Launchpad({ playbookPath }: { playbookPath: string }) {
             time: "3 min",
             body: (
               <p>
-                Sign up in the Claude tab that opened (or use the button below) with your email or Google account. This
-                link comes with a{" "}
+                Sign up in the Claude tab that opened (or use the button below) with your email or Google account. This link comes with a{" "}
                 <B>free week of Claude Pro</B>, so there&apos;s nothing to pay today.
               </p>
             ),
@@ -75,6 +85,27 @@ export function Launchpad({ playbookPath }: { playbookPath: string }) {
             action: <Go href="https://claude.ai/upgrade">Open claude.ai</Go>,
           },
     );
+    if (os === "windows") {
+      steps.push({
+        title: "Windows only: install Git",
+        time: "3 min",
+        body: (
+          <>
+            <p>
+              Claude needs one small helper called Git to work on your computer. Installing it first means Claude finds it straight away.
+            </p>
+            <Callout icon="👉">
+              Run the installer and click <B>Next</B> on every screen. The default choices are fine.
+            </Callout>
+          </>
+        ),
+        action: (
+          <Go href={GIT_FOR_WINDOWS} hideUrl>
+            Download Git
+          </Go>
+        ),
+      });
+    }
     steps.push({
       title: "Install Claude Desktop",
       time: "3 min",
@@ -92,38 +123,19 @@ export function Launchpad({ playbookPath }: { playbookPath: string }) {
       ),
       action: <Go href="https://claude.ai/download">Download Claude</Go>,
     });
-    if (os === "windows") {
-      steps.push({
-        title: "Windows only: install Git",
-        time: "3 min",
-        body: (
-          <>
-            <p>Claude needs one small helper called Git before it can work on your computer.</p>
-            <Callout icon="👉">
-              Run the installer and click <B>Next</B> on every screen. The default choices are fine.
-            </Callout>
-          </>
-        ),
-        action: <Go href="https://git-scm.com/downloads/win">Download Git</Go>,
-      });
-    }
     steps.push({
       title: "Open Claude's Code tab",
       time: "2 min",
       body: (
         <>
           <p>
-            {os === "windows" && (
-              <>
-                Restart Claude so it notices Git: right-click its icon near the clock, choose <B>Quit</B>, and open it
-                again.{" "}
-              </>
-            )}
-            Click <B>Code</B> at the top. When it asks for a folder, choose <B>Documents</B>.
+            Click the <B>&lt;/&gt;</B> button at the top of Claude&apos;s left-hand panel (ringed in pink below). That&apos;s the Code tab.
+            When it asks for a folder, choose <B>Documents</B>.
           </p>
+          <Shot src={claudeCodeButton} alt="Claude's left-hand panel, with the </> Code button at the top right ringed in pink" />
           <Callout icon="✅">
-            Claude asks before it runs anything on your computer. When you see those prompts, click <B>Allow</B>. It
-            explains each one first.
+            Claude asks before it runs anything on your computer. When you see those prompts, click <B>Allow</B>. It explains each one
+            first.
           </Callout>
         </>
       ),
@@ -160,11 +172,15 @@ export function Launchpad({ playbookPath }: { playbookPath: string }) {
       body: (
         <>
           <p>
+            If the app opens on <B>ChatGPT</B>, click the word <B>ChatGPT</B> at the top and choose <B>Codex</B> (ringed in pink below).
+          </p>
+          <Shot src={codexMenu} alt="The menu under ChatGPT at the top of the app, with Codex ringed in pink" />
+          <p>
             When Codex asks which folder or project to work in, choose <B>Documents</B>. Then start a new chat.
           </p>
           <Callout icon="✅">
-            Codex asks before it does anything outside that folder, like installing tools or going online. When you see
-            those requests, <B>approve</B> them. It explains each one first.
+            Codex asks before it does anything outside that folder, like installing tools or going online. When you see those requests,{" "}
+            <B>approve</B> them. It explains each one first.
           </Callout>
         </>
       ),
@@ -180,7 +196,8 @@ export function Launchpad({ playbookPath }: { playbookPath: string }) {
           Follow these steps. <G>Go slow</G>.
         </h1>
         <p className="mt-6 max-w-[46ch] text-[clamp(1.1rem,2vw,1.4rem)] leading-relaxed text-deck-fg-2">
-          This sequence will connect your AI assistant to your website so you can change it just by asking. It takes a few minutes to set up, but you only do it once.
+          This sequence will connect your AI assistant to your website so you can change it just by asking. It takes a few minutes to set
+          up, but you only do it once.
         </p>
       </header>
 
@@ -237,13 +254,13 @@ export function Launchpad({ playbookPath }: { playbookPath: string }) {
               body: (
                 <>
                   <p>
-                    Copy it, paste it into {AI_NAME[ai]}&apos;s chat, and press <B>Enter</B>. {AI_NAME[ai]} takes it from
-                    there and tells you whenever it needs you.
+                    Copy it, paste it into {AI_NAME[ai]}&apos;s chat, and press <B>Enter</B>. {AI_NAME[ai]} takes it from there and tells
+                    you whenever it needs you.
                   </p>
                   <PromptWindow text={message} to={AI_NAME[ai]} />
                   <Callout icon="🔁">
-                    Stopped halfway (a restart, a closed window)? Paste the same message again. It picks up where it
-                    left off. Keep this page open: it will ask you to use the two buttons below.
+                    Stopped halfway (a restart, a closed window)? Paste the same message again. It picks up where it left off. Keep this
+                    page open: it will ask you to use the two buttons below.
                   </Callout>
                 </>
               ),
@@ -298,9 +315,7 @@ function BigChoice({ on, onClick, title, note }: { on: boolean; onClick: () => v
           : "border-deck-border bg-deck-panel hover:bg-deck-panel-2"
       }`}
     >
-      <span className={`block text-3xl font-semibold tracking-tight ${on ? "deck-gradient-text" : "text-deck-fg"}`}>
-        {title}
-      </span>
+      <span className={`block text-3xl font-semibold tracking-tight ${on ? "deck-gradient-text" : "text-deck-fg"}`}>{title}</span>
       <span className="mt-2 block text-deck-fg-2">{note}</span>
     </button>
   );

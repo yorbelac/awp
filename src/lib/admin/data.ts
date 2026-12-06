@@ -244,14 +244,17 @@ export type Conversation = {
   wpUserId: number;
   archived: boolean;
   trashed: boolean;
+  starred: boolean;
 };
 
 export async function listConversations(): Promise<Conversation[]> {
   const rows = await db()`
     select conversation_id, min(time) as started, max(time) as last, count(*)::int as n,
            (array_agg(message order by time) filter (where role = 'user'))[1] as preview,
-           max(wp_user_id) as wp_user_id, bool_and(archived) as archived, bool_and(trashed_at is not null) as trashed
-    from milo_messages group by conversation_id order by max(time) desc`;
+           max(wp_user_id) as wp_user_id, bool_and(archived) as archived, bool_and(trashed_at is not null) as trashed,
+           bool_or(s.conversation_id is not null) as starred
+    from milo_messages left join milo_starred s using (conversation_id)
+    group by conversation_id order by max(time) desc`;
   return rows.map((r) => ({
     id: r.conversation_id,
     started: iso(r.started)!,
@@ -261,6 +264,7 @@ export async function listConversations(): Promise<Conversation[]> {
     wpUserId: Number(r.wp_user_id),
     archived: r.archived,
     trashed: r.trashed,
+    starred: r.starred,
   }));
 }
 
@@ -295,6 +299,7 @@ export async function listSubscribers(): Promise<SubscriberRow[]> {
     source: r.source,
     since: iso(r.subscribed_at)!,
     trashed: r.trashed,
+    starred: r.starred,
   }));
 }
 

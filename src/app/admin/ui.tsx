@@ -25,17 +25,18 @@ export const B = ({ children }: { children: ReactNode }) => <b className="font-s
 export const G = ({ children }: { children: ReactNode }) => <span className="deck-gradient-text">{children}</span>;
 
 /** External link that also shows its address. */
-export function Go({ href, children }: { href: string; children: ReactNode }) {
+/** A big link button. It shows where it goes, unless `hideUrl` (for long direct-download links). */
+export function Go({ href, children, hideUrl }: { href: string; children: ReactNode; hideUrl?: boolean }) {
   const shown = href.replace(/^https?:\/\//, "").replace(/\/$/, "");
   return (
     <a
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-4 rounded-2xl bg-deck-accent py-2 pl-5 pr-2 font-semibold text-white shadow-[0_10px_40px_-10px_var(--deck-accent)] transition hover:-translate-y-0.5 hover:brightness-110"
+      className={`inline-flex items-center gap-4 rounded-2xl bg-deck-accent py-2 pl-5 ${hideUrl ? "pr-5" : "pr-2"} font-semibold text-white shadow-[0_10px_40px_-10px_var(--deck-accent)] transition hover:-translate-y-0.5 hover:brightness-110`}
     >
       {children}
-      <span className="rounded-xl bg-black/15 px-3 py-1 font-mono text-[0.78em] font-medium text-white/90">{shown}</span>
+      {!hideUrl && <span className="rounded-xl bg-black/15 px-3 py-1 font-mono text-[0.78em] font-medium text-white/90">{shown}</span>}
     </a>
   );
 }

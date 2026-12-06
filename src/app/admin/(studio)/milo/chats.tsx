@@ -22,7 +22,7 @@ import { WP_USERS_LABELS } from "./labels";
 import type { ChatMessage, Conversation, MiloSettings } from "@/lib/admin/data";
 import { bulkConversations } from "../actions";
 
-type Filter = "visitors" | "tests" | "archived" | "trash";
+type Filter = "inbox" | "starred" | "archived" | "trash";
 
 export function Chats({
   conversations,
@@ -35,15 +35,29 @@ export function Chats({
   messages: ChatMessage[] | null;
   settings: MiloSettings;
 }) {
-  const [filter, setFilter] = useState<Filter>("visitors");
+  const [filter, setFilter] = useState<Filter>("inbox");
   const router = useRouter();
   const dialogs = useDialogs();
   const { busy, run } = useRun();
   const match: Record<Filter, (c: Conversation) => boolean> = {
-    visitors: (c) => !c.trashed && !c.archived && c.wpUserId === 0,
-    tests: (c) => !c.trashed && !c.archived && c.wpUserId !== 0,
+    inbox: (c) => !c.trashed && !c.archived,
+    starred: (c) => !c.trashed && isStarred(c),
     archived: (c) => !c.trashed && c.archived,
     trash: (c) => c.trashed,
+  };
+  // Stars change on the spot; the server catches up behind them.
+  const [starOverride, setStarOverride] = useState<Record<string, boolean>>({});
+  const isStarred = (c: Conversation) => starOverride[c.id] ?? c.starred;
+  const toggleStar = (c: Conversation) => {
+    const on = !isStarred(c);
+    setStarOverride((o) => ({ ...o, [c.id]: on }));
+    run(
+      async () => {
+        const r = await bulkConversations([c.id], on ? "star" : "unstar");
+        return r.ok ? { ...r, message: undefined } : r;
+      },
+      (r) => !r.ok && setStarOverride((o) => ({ ...o, [c.id]: !on })),
+    );
   };
   const shown = conversations.filter(match[filter]);
   const sel = useSelection(shown.map((c) => c.id));
@@ -87,6 +101,9 @@ export function Chats({
           },
         ]
       : [
+          filter === "starred"
+            ? { label: "Unstar", icon: "star", run: () => act("unstar") }
+            : { label: "Star", icon: "star", run: () => act("star") },
           filter === "archived"
             ? { label: "Back to inbox", icon: "restore", run: () => act("unarchive") }
             : { label: "Archive", icon: "archive", run: () => act("archive") },
@@ -101,17 +118,12 @@ export function Chats({
             value={filter}
             onChange={setFilter}
             options={[
-              { value: "visitors", label: "Visitors", count: conversations.filter(match.visitors).length },
-              { value: "tests", label: "Tests", count: conversations.filter(match.tests).length },
+              { value: "inbox", label: "Inbox", count: conversations.filter(match.inbox).length },
+              { value: "starred", label: "Starred", count: conversations.filter(match.starred).length },
               { value: "archived", label: "Archived", count: conversations.filter(match.archived).length },
               { value: "trash", label: "Trash", count: conversations.filter(match.trash).length },
             ]}
           />
-          {filter === "tests" && (
-            <p className="mt-2 text-sm font-semibold text-s-ink-3">
-              Chats from when someone was signed in to the old WordPress site, usually trying Milo out.
-            </p>
-          )}
         </div>
         <div className={`${card} s-scroll overflow-hidden lg:max-h-[70vh] lg:overflow-auto`}>
           {shown.length > 0 && (
@@ -125,15 +137,15 @@ export function Chats({
               className={`flex items-center gap-3 border-b border-s-line pl-4 last:border-0 ${c.id === chosen ? "bg-s-lilac-soft" : "hover:bg-s-bg"}`}
             >
               <Checkbox checked={sel.has(c.id)} onChange={(on) => sel.toggle(c.id, on)} label="Select chat" />
+              <Star on={isStarred(c)} onClick={() => toggleStar(c)} />
               <Link
                 href={`/admin/milo/?c=${encodeURIComponent(c.id)}`}
                 scroll={false}
                 className="flex min-w-0 flex-1 items-center gap-3 py-3 pr-4"
               >
-                <Avatar wpUserId={c.wpUserId} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate font-extrabold">{WP_USERS_LABELS[c.wpUserId] ?? "A visitor"}</span>
+                    <Who wpUserId={c.wpUserId} />
                     <span className="shrink-0 text-xs font-bold text-s-ink-3">{fmtDate(c.last, { month: "short", day: "numeric" })}</span>
                   </span>
                   <span className="block truncate text-sm font-semibold text-s-ink-2">{c.preview || "(no message)"}</span>
@@ -161,11 +173,12 @@ export function Chats({
           {current && messages ? (
             <>
               <div className="flex flex-wrap items-center gap-3 px-4 py-4 text-white sm:px-6" style={{ background: settings.headerColor }}>
-                <Avatar wpUserId={current.wpUserId} light />
+                <Star on={isStarred(current)} onClick={() => toggleStar(current)} light />
                 <div className="min-w-0 flex-1">
                   <p className="text-lg font-black leading-tight">{WP_USERS_LABELS[current.wpUserId] ?? "A visitor"} and Milo</p>
                   <p className="text-sm font-semibold opacity-80">
-                    {fmtDate(current.started, { dateStyle: "medium", timeStyle: "short" })} · {current.count} {current.count === 1 ? "message" : "messages"}
+                    {fmtDate(current.started, { dateStyle: "medium", timeStyle: "short" })} · {current.count}{" "}
+                    {current.count === 1 ? "message" : "messages"}
                   </p>
                 </div>
                 <div className="flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
@@ -230,15 +243,36 @@ export function Chats({
   );
 }
 
-function Avatar({ wpUserId, light }: { wpUserId: number; light?: boolean }) {
+/** Who chatted. Test chats (someone signed in to the old WordPress site) stand out in honey. */
+function Who({ wpUserId }: { wpUserId: number }) {
   const name = WP_USERS_LABELS[wpUserId];
+  return name ? (
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="truncate font-extrabold text-s-honey">{name}</span>
+      <span className="shrink-0 rounded-full bg-s-honey-soft px-2 text-xs font-extrabold uppercase tracking-wide text-s-honey">Test</span>
+    </span>
+  ) : (
+    <span className="truncate font-extrabold">A visitor</span>
+  );
+}
+
+function Star({ on, onClick, light }: { on: boolean; onClick: () => void; light?: boolean }) {
   return (
-    <span
-      className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-lg font-black ${
-        light ? "bg-white/20 text-white" : name ? "bg-s-honey-soft text-s-honey" : "bg-s-sky-soft text-s-sky"
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      aria-label={on ? "Unstar this chat" : "Star this chat"}
+      title={on ? "Unstar" : "Star"}
+      className={`s-press grid h-11 w-11 shrink-0 place-items-center rounded-2xl transition ${
+        light
+          ? "bg-white/20 text-white hover:bg-white/30"
+          : on
+            ? "bg-s-honey-soft text-s-honey"
+            : "text-s-ink-3 hover:bg-s-honey-soft hover:text-s-honey"
       }`}
     >
-      {name ? name[0] : <Icon name="heart" className="h-5 w-5" />}
-    </span>
+      <Icon name="star" className={`h-5 w-5 ${on ? "fill-current" : ""}`} />
+    </button>
   );
 }
