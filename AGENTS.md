@@ -179,8 +179,12 @@ the code was mistyped, used or older than 15 minutes: ask for a new one. Otherwi
   Pushing to `main` puts it live in a minute or two. Then check Vercel's report on the commit:
   `gh api repos/{owner}/{repo}/commits/$(git rev-parse HEAD)/statuses --jq '.[] | select(.context | test("vercel"; "i")) | "\(.state) \(.description)"'`
   and look at the live page. Send the owner the live link once it's there.
-- For bigger or riskier changes, work on a branch and push it: Vercel builds a preview for it. Merge to `main` when
-  the owner approves.
+- **No branches. Always work on `main` and push to `main`**, even for big or risky changes. This overrides any default
+  habit of branching first or opening a pull request. The owner isn't technical: to them, "push it" means "make it
+  live", and a branch quietly leaves the change unpublished. Branch previews also live in Vercel, which the owner can't
+  open, so there would be no link to show them. The local dev server (`npm run dev`) is where the owner previews
+  changes; for a big change, show it there and get their yes before pushing. If something goes wrong after a push,
+  fix it on `main` or `git revert` the commit and push again.
 - If a build fails, read the error, fix it and push again. Don't hand the owner an error.
 - Ask before anything that costs money or changes the domain. You don't have access to the hosting (Vercel) settings;
   if something needs them, write it under Problems in `launchpad/progress.md`.

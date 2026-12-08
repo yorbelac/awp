@@ -339,7 +339,8 @@ project's `AGENTS.md` says how to work safely with that. Follow it.
 ## Phase 5: Check that changes go live (progress item 9)
 
 Changes reach the live website when you push them to GitHub: Vercel (the host) builds and publishes each push to the
-`main` branch automatically, in a minute or two.
+`main` branch automatically, in a minute or two. Always work on `main` and push to `main`: no branches or pull
+requests (see "How to work" in `AGENTS.md`).
 
 1. Update `launchpad/progress.md` (tick items 7 and 8), commit it, and push:
    ```bash
