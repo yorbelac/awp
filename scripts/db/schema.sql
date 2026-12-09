@@ -197,3 +197,28 @@ create table if not exists post_emails (
 insert into post_emails (post_id, status, at)
   select id, 'wordpress', coalesce(date, now()) from posts
   where type = 'post' and status = 'publish' and not exists (select 1 from post_emails);
+
+-- The owner account is enrolled once using a one-time enrollment code.
+create table if not exists admin_users (
+  singleton boolean primary key default true check (singleton),
+  email text not null,
+  password_hash text not null,
+  role text not null default 'admin' check (role = 'admin'),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists admin_sessions (
+  token_hash text primary key,
+  owner boolean not null default true references admin_users(singleton) on delete cascade,
+  expires_at timestamptz not null
+);
+
+create table if not exists admin_owner_enrollment (
+  singleton boolean primary key default true check (singleton),
+  code_hash text not null,
+  expires_at timestamptz not null
+);
+
+create table if not exists admin_refresh_keys (
+  key_hash text primary key
+);

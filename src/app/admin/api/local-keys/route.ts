@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const file = await redeemCode(code, new URL(request.url).origin);
   if (!file) {
     await new Promise((r) => setTimeout(r, 800));
-    return new Response("That code is wrong, already used, or expired. Get a new one at /admin.\n", {
+    return new Response("That code is wrong, already used, or expired. Get a new one in admin Settings.\n", {
       status: 403,
       headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
     });

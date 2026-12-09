@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/admin/kit";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getMenuItems, getProfile, getSiteSettings, menuChoices } from "@/lib/admin/data";
+import { KeysCode } from "../../forms";
 import { MenuEditor, ProfileCard, SiteCard, StatusCard } from "./forms";
 
 export const metadata = { title: "Settings" };
@@ -25,6 +26,11 @@ async function Load() {
         {profile && <ProfileCard profile={profile} />}
         <SiteCard title={site.title} icon={site.siteIcon} />
         <MenuEditor items={menu} choices={choices} />
+        <section className="rounded-2xl border border-s-line p-4 text-s-ink-2">
+          <h2 className="font-bold">For developer use</h2>
+          <p className="text-sm">Only create a code when your developer or assistant asks you to.</p>
+          <KeysCode />
+        </section>
       </div>
     </div>
   );

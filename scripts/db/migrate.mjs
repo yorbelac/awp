@@ -11,7 +11,7 @@ import { readFile } from "node:fs/promises";
 
 const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!url) {
-  console.error("DATABASE_URL is not set. The keys go in .env.local (see the Launchpad at /admin).");
+  console.error("DATABASE_URL is not set. The keys go in .env.local (see Settings → Get a code).");
   process.exit(1);
 }
 const sql = neon(url);

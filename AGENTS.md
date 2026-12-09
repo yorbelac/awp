@@ -56,74 +56,13 @@ Nobody else is available to answer questions. Solve problems yourself. If someth
 under **Problems** in `launchpad/progress.md` (date, what failed with the exact error, what you tried), commit and
 push it: the developer reads this repository. Never put a password, key or personal email address in that file.
 
-## First job when the owner takes over: their own sign-in, and the Launchpad comes off
+## Owner sign-in
 
-Setup is finished once `launchpad/progress.md` ticks item 10. The owner then has the repository, the website and you.
-Until now, `/admin` has been the Launchpad, opened by one shared password (`ADMIN_PASSWORD` in Vercel) that the
-developer chose and sent in a message, so someone else knows it. **Your first action, before anything the owner asks
-for, is to replace that with the owner's own account (email and password) and take the Launchpad off.** Only once
-this is done does the owner get the control room, at `/admin`. Don't show them the control room or offer to change
-anything on the site before then. If they ask for something else first, explain kindly, in one sentence, that their
-website is still opened by a password someone else knows, and do this first.
-
-Tell them in one or two plain sentences what's about to happen: *"First, I'm giving you your own sign-in, with your
-email and a password only you know. After that, /admin is your control room, where you can change everything on your
-site."* Then:
-
-1. **Accounts in the database.** A `users` table (email, password hash, role, date created), with `admin` as the
-   owner's role. Passwords are stored only as a slow hash (scrypt, as in `src/lib/post-password.ts`), never as text.
-   Back up the database first (see below): this changes its structure.
-2. **Sign-up, once.** A sign-up page (email, password, password again) that works **only while there's no admin
-   yet**. The first account becomes `admin`; after that, sign-up is closed, so a stranger who finds the page can't
-   make an account. The owner types their email and password into it **in their own browser**. Never ask them to
-   tell you the password, and never put it in a chat, a file or a commit.
-3. **Sign-in.** `/admin`, signed out, shows a sign-in page (email and password; while there's no admin yet, the
-   sign-up instead) in the control room's look (`src/styles/studio.css`, the Nunito font). It must sit **outside**
-   `src/app/admin/(studio)/`, whose layout sends anyone signed out to `/admin/` and would send it in circles. Signed
-   in as an admin, `/admin` goes straight to the control room (`/admin/posts/`). Sessions live in an httpOnly
-   cookie. Sign-in attempts slow down after failures.
-4. **Everything checks the account.** `requireAdmin()` and `assertAdmin()` in `src/lib/admin/auth.ts` (used by every
-   control-room page, every Server Action and `/admin/api/media-upload/`) check for a signed-in admin, never the
-   shared password. So does any editing page added later.
-5. **Forgotten password.** An emailed reset link needs a sending service and the real domain. The site sends email
-   through Resend (`src/lib/email.ts`) once `RESEND_API_KEY` is set and the domain points here: if both are in place,
-   build the reset link with it (one-time, short-lived, stored only as a hash). If not, tell the owner how a reset
-   would work, and write it under Problems in `launchpad/progress.md`.
-6. **Keep what the shared password was quietly doing.** `adminKey()` in `src/lib/admin/auth.ts` derives more than
-   the old sign-in cookie from `ADMIN_PASSWORD`: `CONTENT_REFRESH_KEY` (used by `scripts/refresh-live.mjs`) is
-   `adminKey("refresh")`. Give it its own secret, or refreshing the live site stops working. You can do this
-   yourself, with no code from the owner: make a random key, keep only its hash in the database, put the key in this
-   computer's `.env.local`, and have **Get a code** hand out the same kind of key from then on. You can't add
-   settings in Vercel yourself.
-7. **Move "Get a code" into Settings, as a developer tool.** See "Keys: what Get a code is for" below. Put it at the
-   very bottom of `/admin/settings/`: small, plain and quiet (no bright button), headed **"For developer use"** with
-   the line *"Don't press this unless your developer or AI assistant asks you to."* Use the existing `newKeysCode`
-   action and `/admin/api/local-keys/`. Don't mention it when you show the owner around.
-8. **Take the Launchpad off.** Delete `src/app/admin/(launchpad)/`; `launchpad.tsx`, `ui.tsx`, `forms.tsx` and the `shots/` folder in
-   `src/app/admin/` (once the code piece is moved); the playbook (`src/app/admin/playbook/` and
-   `src/lib/admin/playbook.md`, plus its `outputFileTracingIncludes` line in `next.config.ts`);
-   `src/styles/admin.css`; the GitHub invite (`src/lib/admin/github.ts` and `sendInvite`); the code that accepts
-   `ADMIN_PASSWORD` (`checkPassword` and the old `signIn`); and the **Setup** link in the control room's menu
-   (`src/app/admin/(studio)/nav.tsx`: the link and the phone bar's "Setup" fallback name). Keep
-   `launchpad/progress.md`: it's the record of setup and where problems go.
-9. **Update the words.** Anything that sends someone to "the Launchpad" for keys now says **Settings → Get a code**:
-   this file, `README.md`, `scripts/refresh-live.mjs`, `src/lib/admin/local-keys.ts` and the 403 message in
-   `src/app/admin/api/local-keys/route.ts`.
-10. **Check it on this computer** (`npm run build`, then `http://localhost:3000`): signed out, `/admin` shows the
-    sign-in page and every control-room page sends you there; the old shared password gets in nowhere; sign-up works
-    once and is closed after; signed in, `/admin` lands in the control room; the menu has no Setup link; Settings
-    shows **Get a code**; the old playbook link gives "Not found"; `scripts/refresh-live.mjs` still works. Make test
-    accounts on a throwaway database branch (Neon), never in the live database: the first account there would
-    become the live site's admin.
-11. **Put it live.** Tell the owner what will change (*"When you go to /admin, you'll see a page to make your
-    account. After that, you sign in there with your email and password."*), and push once they say yes. Check
-    Vercel's report, then have the owner open the live `/admin` in their browser and make their account. Check they
-    land in the control room.
-12. **Record it.** In `launchpad/progress.md`, note that the owner's own sign-in is live and the Launchpad is gone,
-    and write under Problems that the developer should delete `ADMIN_PASSWORD` and `GITHUB_INVITE_TOKEN` from
-    Vercel. Commit and push.
-
-Now welcome the owner to their control room at `/admin`: show them around, then ask what they'd like to do first.
+The owner uses their own email and password at `/admin/`. Before deploying the sign-in
+cutover, back up the live database, apply the schema, and create a private enrollment
+code as described in README.md. Check enrollment on an isolated
+database and get the owner's approval before deploying. The owner enters their password
+and enrollment code directly on the website.
 
 ## This computer uses the live website's data
 
@@ -166,7 +105,7 @@ Setup uses it once. After that it's rarely needed, and only when:
 When one of these happens, explain it to the owner in plain words first, for example: *"Your website has a set of
 keys that let me work on it from your computer. They've changed, so I need a fresh copy. At the bottom of Settings
 in your control room there's a section marked 'For developer use': this is what it's for."* Then ask them to open
-**Settings** (`/admin/settings/`; before the first job is done, the Launchpad at `/admin`), click **Get a code** and
+**Settings** (`/admin/settings/`), click **Get a code** and
 tell you the code. From the project folder, run
 `curl -fsS -X POST --data-urlencode "code=<CODE>" <SITE_URL>/admin/api/local-keys/ -o .env.local` (PowerShell:
 `curl.exe`), and check `grep -c '^DATABASE_URL=' .env.local` prints `1`. Never print or show the file. A 403 means

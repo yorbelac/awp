@@ -13,13 +13,13 @@ import { join } from "node:path";
 
 const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!url) {
-  console.error("DATABASE_URL is not set. The keys go in .env.local (see the Launchpad at /admin).");
+  console.error("DATABASE_URL is not set. The keys go in .env.local (see Settings → Get a code).");
   process.exit(1);
 }
 const sql = neon(url);
 
 // Short-lived sign-in codes aren't content: leave them out.
-const SKIP = new Set(["admin_codes"]);
+const SKIP = new Set(["admin_codes", "admin_sessions", "admin_owner_enrollment"]);
 
 const tables = (
   await sql`select table_name from information_schema.tables

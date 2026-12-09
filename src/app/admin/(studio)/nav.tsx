@@ -53,17 +53,6 @@ export function NavLinks({ counts, full, onPick }: { counts: Counts; full?: bool
           </Link>
         );
       })}
-      <Link
-        href="/admin/"
-        title="Setup"
-        onClick={onPick}
-        className={`s-press mt-3 flex items-center gap-3 rounded-2xl text-base font-bold text-s-ink-3 hover:bg-s-bg hover:text-s-ink ${row}`}
-      >
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl">
-          <Icon name="setup" className="h-5 w-5" />
-        </span>
-        <span className={label}>Setup</span>
-      </Link>
     </nav>
   );
 }
@@ -72,7 +61,7 @@ export function NavLinks({ counts, full, onPick }: { counts: Counts; full?: bool
 export function PhoneBar({ counts, profile }: { counts: Counts; profile: Pick<Profile, "name" | "avatar"> | null }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const here = ITEMS.find((i) => isActive(path, i.href))?.label ?? "Setup";
+  const here = ITEMS.find((i) => isActive(path, i.href))?.label ?? "Control room";
 
   useEffect(() => {
     if (!open) return;

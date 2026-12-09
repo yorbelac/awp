@@ -5,7 +5,7 @@ reads the same as the WordPress site did (OceanWP theme), keeps every post, page
 and stores its content in Postgres (Neon) and its media in Vercel Blob.
 
 This is not a WordPress rebuild: there is no wp-admin. The owner changes the site by asking an AI
-assistant (Claude or Codex), set up through the Launchpad at `/admin` (see below).
+assistant (Claude or Codex) or through the control room at `/admin`.
 
 ## How it fits together
 
@@ -66,56 +66,38 @@ Everything is read-only on the WordPress side.
 
 `node scripts/check-excerpts.ts` checks the rebuilt excerpts against WordPress's own.
 
-## The Launchpad (`/admin`)
+## Owner sign-in (`/admin`)
 
-Sets up the owner's own computer so their AI assistant (Claude Desktop or the Codex app) can change
-the site. Communication is one way: the owner gets one message and does the rest with their
-assistant. Their assistant reports back by committing `launchpad/progress.md` to this repo.
+Before deploying the owner sign-in, back up the production database and apply
+`scripts/db/migrate.mjs`. Test enrollment and sign-in against an isolated database first.
 
-It's for setup only. Once setup is finished, the assistant's first job (`AGENTS.md`, "First job when
-the owner takes over") gives the owner their own account (email and password, admin role, sign-up
-closed after the first account) and removes the Launchpad and the shared password. Only then does
-the owner get the control room, at `/admin`; **Get a code** moves to the bottom of Settings, marked
-"For developer use". It's for when keys change or a new service's keys are added (`AGENTS.md`, "Keys: what
-Get a code is for").
-
-What it does: the owner signs in with a password, chooses Claude or ChatGPT, follows a few install
-steps, and pastes one message into their assistant. The message points the assistant at the
-playbook (`src/lib/admin/playbook.md`, served at a link only shown after signing in). The
-assistant then installs the tools, connects GitHub, uses the **Give access** box to add the
-owner's GitHub account as a collaborator here (and accepts the invite itself), copies the code to
-`~/Projects/awp`, gets the live keys into `.env.local` through a one-time code from the **Get a
-code** box, and checks that its pushes go live.
+Run `node --env-file=.env.local scripts/db/prepare-owner.mjs` after the migration. This
+creates an expiring enrollment code in a private local file and stores only its hash in
+the database. Give the enrollment code to the owner privately. At `/admin`, they enter
+this code and choose an email and password. Enrollment consumes the code and creates the
+single owner account. The shared Launchpad password no longer grants access.
 
 | Setting (Vercel, Production) | What it is |
 | --- | --- |
-| `ADMIN_PASSWORD` | Opens `/admin`. Changing it signs everyone out and changes the playbook link and the refresh key. |
-| `GITHUB_INVITE_TOKEN` | Fine-grained GitHub token for **this repo only**, permission **Administration: Read and write**, nothing else. Used only by **Give access**. |
-| `GITHUB_REPO` | Optional `owner/name`. Defaults to the repo Vercel deploys from. |
 | `OPENAI_API_KEY` | The OpenAI key Milo answers with (the one the WordPress plugin used). Without it, Milo stays hidden. |
 | `RESEND_API_KEY` | Resend key (permission **Sending access**, domain amandawarriorprincess.com) for the new-post emails. Without it, posts go live without an email. |
 | `EMAIL_FROM` | Optional. The address emails come from (on the domain verified in Resend). Defaults to `posts@amandawarriorprincess.com`; the name shown is the site's title. |
 | `EMAIL_REPLY_TO` | Optional. Where replies to the emails go. |
 | `SITE_URL` | Optional. The site's public address, for links in emails. Defaults to the project's production domain on Vercel. |
 
-Endpoints: `/admin/playbook/<key>/` (the playbook), `POST /admin/api/local-keys/` (one-time code →
-`.env.local`; codes last 15 minutes, work once, stored hashed in `admin_codes`),
-`POST /admin/api/refresh-content/` (makes the live site show database changes;
-`scripts/refresh-live.mjs`).
-
-Before sending the owner the message: sign in at `/admin`, check both boxes show no "Not switched
-on yet", and try **Give access** with a username that already has access (yours) to check the token.
+**Settings → Get a code** provides a single-use, 15-minute code for
+`POST /admin/api/local-keys/`. The response contains live credentials and must stay private.
+`POST /admin/api/refresh-content/` refreshes site content using a dedicated refresh key issued when a setup code is redeemed.
 
 Safety scripts for working on live data: `scripts/backup-db.mjs` (every table → `backups/`, never
 committed) and `scripts/restore-db.mjs <file> [--yes]` (puts it back in one transaction).
 
 ## The control room (`/admin/pages/`, `/admin/posts/`, …)
 
-The owner's own editing screens, behind the same sign-in as the Launchpad (`requireAdmin()` in
+The owner's own editing screens, behind the owner's personal sign-in (`requireAdmin()` in
 pages, `assertAdmin()` in every Server Action). Code: `src/app/admin/(studio)/` (pages and the
 Server Actions in `actions.ts`), `src/components/admin/` (shared pieces), `src/lib/admin/data.ts`
-(reads), `src/styles/studio.css` (its look, separate from the theme). The Launchpad lives in
-`src/app/admin/(launchpad)/`.
+(reads), `src/styles/studio.css` (its look, separate from the theme).
 
 | Section | What it does |
 | --- | --- |

@@ -1,5 +1,5 @@
 import { revalidateTag } from "next/cache";
-import { adminConfigured, adminKey, sameString } from "@/lib/admin/auth";
+import { validRefreshKey } from "@/lib/admin/local-keys";
 
 /**
  * Makes the live site show database changes right away. The site caches all its content
@@ -9,7 +9,7 @@ import { adminConfigured, adminKey, sameString } from "@/lib/admin/auth";
 export async function POST(request: Request) {
   const auth = request.headers.get("authorization") ?? "";
   const key = auth.replace(/^Bearer\s+/i, "");
-  if (!adminConfigured() || !key || !sameString(key, adminKey("refresh"))) {
+  if (!(await validRefreshKey(key))) {
     return new Response("Not allowed\n", { status: 403 });
   }
   revalidateTag("content", { expire: 0 });
