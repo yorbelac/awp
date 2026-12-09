@@ -14,7 +14,15 @@ export async function HomeOrSearch({ searchParams, page }: { searchParams: Searc
   if (s !== undefined) {
     return <Archive query={{ search: s }} page={page} base="/" kind="search search-results" />;
   }
-  return <Archive query={{}} page={page} base="/" kind={`blog${page === 1 ? " home" : ""}`} />;
+  return (
+    <Archive
+      query={{}}
+      page={page}
+      base="/"
+      kind={page === 1 ? "blog home" : "blog"}
+      featuredSlug={page === 1 ? "where-the-lanterns-still-burn" : undefined}
+    />
+  );
 }
 
 export async function homeMetadata(searchParams: Search, page: number): Promise<Metadata> {

@@ -228,6 +228,12 @@ export async function getEntry(slug: string): Promise<Post | null> {
   return site.posts.find((p) => isPublic(p) && normalizeSlug(p.slug) === want) ?? null;
 }
 
+/** A public, unprotected post suitable for featuring on the homepage. */
+export async function getFeaturedPost(slug: string): Promise<PostSummary | null> {
+  const [site, post] = await Promise.all([loadSite(), getEntry(slug)]);
+  return post?.type === "post" && !post.passwordHash ? summarize(site, post) : null;
+}
+
 /** All public slugs (decoded), for prerendering. */
 export async function getEntrySlugs(): Promise<string[]> {
   return (await loadSite()).posts.filter(isPublic).map((p) => normalizeSlug(p.slug));

@@ -82,14 +82,14 @@ export async function PostMeta({
 }
 
 /** One post in the blog list ("large entry" style). */
-async function BlogEntry({ post }: { post: PostSummary }) {
+async function BlogEntry({ post, featured = false }: { post: PostSummary; featured?: boolean }) {
   const media = await getMedia(post.featuredMediaId);
   const title = displayTitleHtml({ titleHtml: post.titleHtml, passwordHash: post.isProtected ? "y" : null });
   const img = media?.path ? { path: media.path, width: media.width, height: media.height } : null;
   return (
     <article
       id={`post-${post.id}`}
-      className={`blog-entry clr ${img ? "" : "no-featured-image "}large-entry post-${post.id} post type-post status-publish format-standard${post.isProtected ? " post-password-required" : ""}${img ? " has-post-thumbnail" : ""} hentry entry${img ? " has-media" : ""}`}
+      className={`blog-entry clr ${featured ? "featured-story " : ""}${img ? "" : "no-featured-image "}large-entry post-${post.id} post type-post status-publish format-standard${post.isProtected ? " post-password-required" : ""}${img ? " has-post-thumbnail" : ""} hentry entry${img ? " has-media" : ""}`}
     >
       <div className="blog-entry-inner clr">
         {img && (
@@ -111,6 +111,7 @@ async function BlogEntry({ post }: { post: PostSummary }) {
           </div>
         )}
         <header className="blog-entry-header clr">
+          {featured && <p className="featured-story-label">Featured story</p>}
           <h2 className="blog-entry-title entry-title">
             <Link href={href(post.slug)} rel="bookmark" dangerouslySetInnerHTML={{ __html: title }} />
           </h2>
@@ -125,7 +126,7 @@ async function BlogEntry({ post }: { post: PostSummary }) {
         </div>
         <div className="blog-entry-readmore clr">
           <Link href={href(post.slug)}>
-            Continue Reading
+            {featured ? "Read the story" : "Continue Reading"}
             <span className="screen-reader-text" dangerouslySetInnerHTML={{ __html: title }} />
             <Fa name="angle-right" />
           </Link>
@@ -135,11 +136,12 @@ async function BlogEntry({ post }: { post: PostSummary }) {
   );
 }
 
-export function BlogEntries({ posts }: { posts: PostSummary[] }) {
+export function BlogEntries({ posts, featured }: { posts: PostSummary[]; featured?: PostSummary | null }) {
   return (
     <div id="blog-entries" className="entries clr tablet-col tablet-2-col mobile-col mobile-1-col">
-      {posts.map((p) => (
-        <BlogEntry key={p.id} post={p} />
+      {featured && <BlogEntry post={featured} featured />}
+      {posts.filter((post) => post.id !== featured?.id).map((post) => (
+        <BlogEntry key={post.id} post={post} />
       ))}
     </div>
   );

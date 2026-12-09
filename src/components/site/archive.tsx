@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { listPosts, type PostQuery } from "@/lib/content";
+import { getFeaturedPost, listPosts, type PostQuery } from "@/lib/content";
 import { BlogEntries, Pagination, SearchEntries } from "./entries";
 import { SiteFrame } from "./frame";
 
@@ -21,21 +21,26 @@ export async function Archive({
   base,
   kind,
   calendarMonth,
+  featuredSlug,
 }: {
   query: PostQuery;
   page: number;
   base: string;
   kind: string;
   calendarMonth?: { year: number; month: number };
+  featuredSlug?: string;
 }) {
-  const { posts, pages } = await listPosts(query, page);
+  const [{ posts, pages }, featured] = await Promise.all([
+    listPosts(query, page),
+    featuredSlug ? getFeaturedPost(featuredSlug) : null,
+  ]);
   if (page > pages) notFound();
   const isSearch = query.search !== undefined;
   const qs = isSearch ? `?s=${encodeURIComponent(query.search!)}` : "";
 
   return (
     <SiteFrame kind={kind} calendarMonth={calendarMonth}>
-      {posts.length === 0 ? <NothingFound query={query} /> : isSearch ? <SearchEntries posts={posts} /> : <BlogEntries posts={posts} />}
+      {posts.length === 0 ? <NothingFound query={query} /> : isSearch ? <SearchEntries posts={posts} /> : <BlogEntries posts={posts} featured={featured} />}
       <Pagination current={page} total={pages} base={base} query={qs} />
     </SiteFrame>
   );
