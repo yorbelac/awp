@@ -78,7 +78,7 @@ The original Launchpad has since been retired and replaced by the owner's person
       session was verified, and enrollment closed on 2026-12-09.
 - [ ] Delete `ADMIN_PASSWORD` and `GITHUB_INVITE_TOKEN` in Vercel, and the token itself on GitHub.
 - [ ] Delete the Neon test branch `test-subscribe-milo` (`br-billowing-king-bb2ph5q5`).
-- [ ] Milo stays off. Before anyone turns it on: its instructions include the passwords of protected posts.
+- [x] Milo is off, verified in the live settings on 2026-12-09. Before anyone turns it on, remove the protected-post passwords from its instructions.
 - [ ] Cancel WordPress hosting only once the mailbox no longer depends on SiteGround. Keep the WordPress backup.
 
 ## Problems
