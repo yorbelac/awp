@@ -189,3 +189,59 @@ figure > picture > img {
 #outer-wrap .blog-entry.post:not(.featured-story) .blog-entry-readmore a {
   color: #385232;
 }
+
+#outer-wrap .sidebar-explore {
+  margin-bottom: 28px;
+  padding: 18px 20px 8px;
+  border: 1px solid var(--site-rule);
+  border-radius: 8px;
+  background-color: #fffaf0;
+}
+
+#outer-wrap .sidebar-explore h2 {
+  margin: 0 0 4px;
+  color: var(--site-forest);
+  font: 400 25px/1.2 var(--site-story-type);
+}
+
+#outer-wrap .sidebar-explore ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#outer-wrap .sidebar-explore li + li {
+  border-top: 1px solid var(--site-rule);
+}
+
+#outer-wrap .sidebar-explore a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--site-forest);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#outer-wrap .sidebar-explore a::after {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  margin-right: 3px;
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+  content: "";
+}
+
+#outer-wrap .sidebar-explore a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#outer-wrap .sidebar-explore a:focus-visible {
+  outline: 2px solid var(--site-forest);
+  outline-offset: 2px;
+}

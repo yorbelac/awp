@@ -1,8 +1,15 @@
+import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { getCalendar, getSettings, getSidebar } from "@/lib/content";
 import { localYearMonth, MONTHS } from "@/lib/content/format";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const SIDEBAR_LINKS = [
+  { href: "/category/elara-starlight/", label: "Elara Starlight" },
+  { href: "/category/personal/", label: "Personal Writing" },
+  { href: "/cosplay-portfolio/", label: "Cosplay Portfolio" },
+];
+
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /**
@@ -103,14 +110,24 @@ async function Calendar({ year, month }: { year?: number; month?: number }) {
   );
 }
 
-/** The right sidebar: the owner's widgets (an image gallery, a video) and the calendar. */
+const isCalendarWidget = (widget: { html: string }) => widget.html.includes("wp-block-calendar");
+
+/** Reading links, the owner's widgets, then the calendar. */
 export async function Sidebar({ calendarMonth }: { calendarMonth?: { year: number; month?: number } }) {
-  const widgets = await getSidebar();
+  const widgets = (await getSidebar()).toSorted((a, b) => Number(isCalendarWidget(a)) - Number(isCalendarWidget(b)));
   return (
     <aside id="right-sidebar" className="sidebar-container widget-area sidebar-primary" role="complementary" aria-label="Primary Sidebar">
       <div id="right-sidebar-inner" className="clr">
+        <nav className="sidebar-explore" aria-labelledby="sidebar-explore-title">
+          <h2 id="sidebar-explore-title">Explore</h2>
+          <ul>
+            {SIDEBAR_LINKS.map(({ href, label }) => (
+              <li key={href}><Link href={href}>{label}</Link></li>
+            ))}
+          </ul>
+        </nav>
         {widgets.map((w) => {
-          const isCalendar = w.html.includes("wp-block-calendar");
+          const isCalendar = isCalendarWidget(w);
           const isGallery = w.html.includes("wp-block-gallery");
           const cls = `sidebar-box widget_block${isGallery ? " widget_media_gallery" : ""}${isCalendar ? " widget_calendar" : ""} clr`;
           if (isCalendar) {
