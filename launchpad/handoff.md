@@ -49,7 +49,7 @@ WordPress plugin). The domain is at Namecheap.
 - [ ] Spot-check: a post, a page, a picture under `/wp-content/uploads/`, a tag archive, a password-protected post,
       a private post (must 404), `/admin`. The homepage, a sample upload, a date archive, and `/admin` were
       verified on 2026-12-09. The remaining checks are open.
-- [ ] **Search engines back on:** `ALLOW_INDEXING` = `true` (Production only), redeploy, then
+- [x] **Search engines back on** (`ALLOW_INDEXING=true` set in Production by the developer on 2026-12-08): `ALLOW_INDEXING` = `true` (Production only), redeploy, then
       `curl -sI https://amandawarriorprincess.com/ | grep -i x-robots-tag` prints nothing. The public response
       had no `x-robots-tag` on 2026-12-09. The hosting setting itself was not inspected.
 - [ ] **Resend:** add the domain in Resend, add its records in Vercel DNS, wait for "Verified". Make a key with

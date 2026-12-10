@@ -7,6 +7,11 @@ and stores its content in Postgres (Neon) and its media in Vercel Blob.
 This is not a WordPress rebuild: there is no wp-admin. The owner changes the site by asking an AI
 assistant (Claude or Codex) or through the control room at `/admin`.
 
+The owner keeps GitHub access and edits the site on an ongoing basis; the developer makes occasional
+support edits. Both push straight to `main`, from different copies (often a cloud workspace for
+the owner's assistant), so every session starts with `git pull --ff-only origin main` and ends
+with nothing left unpushed. `AGENTS.md` has the full routine for AI assistants.
+
 ## How it fits together
 
 | Part | Where |
@@ -68,14 +73,14 @@ Everything is read-only on the WordPress side.
 
 ## Owner sign-in (`/admin`)
 
-Before deploying the owner sign-in, back up the production database and apply
-`scripts/db/migrate.mjs`. Test enrollment and sign-in against an isolated database first.
+Live since 2026-12-09: one owner account (`admin_users`), sessions in `admin_sessions` (httpOnly
+cookie `awp-owner`, 30 days, only a hash stored). Code: `src/lib/admin/auth.ts`,
+`src/app/admin/page.tsx`, `src/app/admin/actions.ts`.
 
-Run `node --env-file=.env.local scripts/db/prepare-owner.mjs` after the migration. This
-creates an expiring enrollment code in a private local file and stores only its hash in
-the database. Give the enrollment code to the owner privately. At `/admin`, they enter
-this code and choose an email and password. Enrollment consumes the code and creates the
-single owner account. The shared Launchpad password no longer grants access.
+Sign-up is closed. It only worked with an enrollment code from
+`node --env-file=.env.local scripts/db/prepare-owner.mjs`, which refuses to run once an owner
+exists. **There is no password recovery yet**: the owner's assistant is told (in `AGENTS.md`) to
+offer an emailed reset link at the owner's next session and test it with them.
 
 | Setting (Vercel, Production) | What it is |
 | --- | --- |
@@ -88,6 +93,9 @@ single owner account. The shared Launchpad password no longer grants access.
 **Settings → Get a code** provides a single-use, 15-minute code for
 `POST /admin/api/local-keys/`. The response contains live credentials and must stay private.
 `POST /admin/api/refresh-content/` refreshes site content using a dedicated refresh key issued when a setup code is redeemed.
+Edits made in the control room refresh the site by themselves; the key is only for content changed
+directly in the database (`scripts/refresh-live.mjs`). `vercel env pull` gives every other key but
+not this one.
 
 Safety scripts for working on live data: `scripts/backup-db.mjs` (every table → `backups/`, never
 committed) and `scripts/restore-db.mjs <file> [--yes]` (puts it back in one transaction).
@@ -129,7 +137,7 @@ with the live WordPress site. Once amandawarriorprincess.com points at this site
 
 - [ ] **Remove `GITHUB_INVITE_TOKEN`** from Vercel once the owner's account has access, and delete
       the token on GitHub.
-- [ ] **Turn search indexing back on:** in Vercel → Project → Settings → Environment Variables, add
+- [x] **Turn search indexing back on** (done 2026-12-08): in Vercel → Project → Settings → Environment Variables, add
       `ALLOW_INDEXING` = `true` for **Production only**, then redeploy. Check with
       `curl -sI https://amandawarriorprincess.com/ | grep -i x-robots-tag` (it should print nothing).
 

@@ -39,9 +39,18 @@ Amanda; say *"our mutual friend"* (for example *"our mutual friend set this up"*
 friend"*). This is only how you speak to Amanda: this file, commits and the Problems list keep saying "the
 developer".
 
-**With the developer:** technical talk is fine. The rest of this file still applies (backups, asking before changing
-the live site, privacy). Their list of what's left before the owner takes over is `launchpad/handoff.md`: offer to
-work through it, and tick items there as they're done.
+**How the work is shared now.** The owner has taken over (2026-12-09). The owner keeps access to GitHub and edits the
+site whenever they like, through their assistant and the control room. The developer drops in from time to time for
+support edits. Both push to the same `main`, often from different places (the owner's assistant may work in a cloud
+copy of the repository, the developer on their own computer), so **always start by syncing** (see "Before you
+start: sync with GitHub" below).
+
+**With the developer:** technical talk is fine. The rest of this file still applies (backups, privacy, syncing
+first). The developer gives the yes for their own support edits; if a change is one visitors or the owner will notice,
+say so in the commit message in plain words, because the owner's assistant reads it when it next syncs. Check
+**Problems** in `launchpad/progress.md` at the start of a developer session: that's where the owner's assistant leaves
+notes. The developer's remaining setup items are in `launchpad/handoff.md`: offer to work through them, and tick them
+as they're done.
 
 **With the owner:** everything below. They only ever need to hear about receiving their website and running it:
 their sign-in, the control room, and the changes they ask for. Don't bring up `launchpad/handoff.md`, the hosting,
@@ -56,13 +65,53 @@ Nobody else is available to answer questions. Solve problems yourself. If someth
 under **Problems** in `launchpad/progress.md` (date, what failed with the exact error, what you tried), commit and
 push it: the developer reads this repository. Never put a password, key or personal email address in that file.
 
+## Before you start: sync with GitHub
+
+Nothing enforces this, so it's on you. Someone else may have pushed since you last looked: the owner's assistant,
+or the developer making a support edit. Working from an old copy means building on changes that were already
+replaced, or a push that clashes. **At the start of every session, before reading or changing any code:**
+
+1. `git status`. If there are changes you didn't make and can't explain, stop and ask before touching them.
+2. `git pull --ff-only origin main`. In a cloud workspace, do this even if the workspace was just created: it may
+   have been made from an older copy. If the pull isn't possible (no network or no access), say so before doing any
+   work, and don't push from that copy.
+3. `git log --oneline -10`. If commits arrived that the person you're talking with didn't make, tell them in one
+   plain sentence what changed (to the owner: *"Our mutual friend made a small fix to the sidebar since we last
+   worked"*). Read them if they touch the files you're about to change.
+
+**While you work:** keep each piece of work small and push it as soon as the person says yes. Don't leave finished
+commits sitting unpushed, and don't end a session with them.
+
+**Just before you push:** `git pull --rebase origin main` again, then `npm run build`. If the rebase reports a
+conflict, someone changed the same lines: keep both people's intent, rebuild, and check the page again; if you can't
+tell what the other change wanted, ask (the owner's assistant can leave a note under Problems for the developer).
+**Never force-push**, and never undo someone else's commit without the person you're working with saying so.
+
 ## Owner sign-in
 
-The owner uses their own email and password at `/admin/`. Before deploying the sign-in
-cutover, back up the live database, apply the schema, and create a private enrollment
-code as described in README.md. Check enrollment on an isolated
-database and get the owner's approval before deploying. The owner enters their password
-and enrollment code directly on the website.
+The owner signs in at `/admin/` with their own email and password. There is exactly one account (`admin_users`), and
+sign-up is closed: it only ever worked with a one-time enrollment code (`scripts/db/prepare-owner.mjs`, explained in
+`README.md`). Never ask the owner for their password, and never put it in a chat, a file or a commit.
+
+**There is no way to recover a forgotten password yet.** At the start of the owner's next session (after syncing and
+greeting them), recommend building one, in a sentence like *"One thing worth doing: right now, if you forgot your
+password, there'd be no way back into your control room. Shall I add a 'Forgot password?' link that emails you a
+reset link?"* If they say yes:
+
+- Build it with the site's email sending (`src/lib/email.ts`, Resend; `RESEND_API_KEY` is set in Vercel and the domain
+  is verified). On the sign-in page, a **Forgot password?** link asks for an email address. If it's the owner's,
+  send a one-time link that works for 30 minutes; store only a hash of the token. The page answers the same way
+  whether or not the address matched, so it doesn't reveal the owner's email. Opening the link lets them choose a new
+  password (twice, same rules as sign-up), ends every existing session, and signs them in. Limit how often reset
+  emails can be sent.
+- Back up the database before adding its table. Test it on a throwaway Neon branch first, never by resetting the live
+  account.
+- Then **test it with the owner** on the live site, in their own browser: they click **Forgot password?**, get the
+  email, set a new password, and land in the control room. They type the password themselves; you never see it.
+- Afterwards, delete this recommendation from this file, remove the matching line under **Problems** in
+  `launchpad/progress.md`, note it there as done, and push.
+
+If they'd rather not now, ask again in a later session; leave this note in place until it's done.
 
 ## This computer uses the live website's data
 
@@ -73,8 +122,8 @@ you read and change locally is the real website's content. So:
   `node --env-file=.env.local scripts/backup-db.mjs` (it saves to `backups/`, which is never committed). If something
   goes wrong, put it back with `node --env-file=.env.local scripts/restore-db.mjs backups/<file>.json` (it shows what
   it would do; add `--yes` to do it).
-- **Before any change that touches the live website** (a push, or a write to the database), tell the owner in one
-  plain sentence what visitors will see change, and wait for a yes.
+- **Before any change that touches the live website** (a push, or a write to the database), tell the person you're
+  working with in one plain sentence what visitors will see change, and wait for a yes.
 - **Never delete content** (posts, pages, comments, media) without a backup and the owner's clear yes.
 - **Privacy:** only posts with status `publish` are public. Private posts and drafts must stay private, and
   password-protected posts stay behind their password.
@@ -111,9 +160,18 @@ tell you the code. From the project folder, run
 `curl.exe`), and check `grep -c '^DATABASE_URL=' .env.local` prints `1`. Never print or show the file. A 403 means
 the code was mistyped, used or older than 15 minutes: ask for a new one. Otherwise, never ask the owner to press it.
 
+**For the developer:** they have access to Vercel, so they can get the keys without the owner:
+`vercel env pull .env.local --environment=production`. That gives every key except `CONTENT_REFRESH_KEY`, which
+only **Get a code** hands out (each code makes a new one; only its hash is kept, in `admin_refresh_keys`). Without it,
+`scripts/refresh-live.mjs` can't run, so after changing content in the database directly, either ask the owner for a
+code or make the change through the control room instead, which refreshes the site by itself.
+
 ## How to work
 
-- Show changes locally first: `npm run dev`, then open `http://localhost:3000` in the owner's browser.
+- Sync first (see "Before you start: sync with GitHub").
+- Show changes locally first: `npm run dev`, then open `http://localhost:3000` in the owner's browser. In a cloud
+  workspace the owner can't open your `localhost`: describe the change plainly (with a screenshot if you can take
+  one), and for anything big get a clear yes before pushing.
 - When the owner is happy: `npm run build` (fix anything that fails), commit with a clear message, and `git push`.
   Pushing to `main` puts it live in a minute or two. Then check Vercel's report on the commit:
   `gh api repos/{owner}/{repo}/commits/$(git rev-parse HEAD)/statuses --jq '.[] | select(.context | test("vercel"; "i")) | "\(.state) \(.description)"'`
@@ -125,6 +183,6 @@ the code was mistyped, used or older than 15 minutes: ask for a new one. Otherwi
   changes; for a big change, show it there and get their yes before pushing. If something goes wrong after a push,
   fix it on `main` or `git revert` the commit and push again.
 - If a build fails, read the error, fix it and push again. Don't hand the owner an error.
-- Ask before anything that costs money or changes the domain. You don't have access to the hosting (Vercel) settings;
-  if something needs them, write it under Problems in `launchpad/progress.md`.
+- Ask before anything that costs money or changes the domain. The owner's assistant has no access to the hosting
+  (Vercel) settings; if something needs them, write it under Problems in `launchpad/progress.md` for the developer.
 - Use the browser extension (Claude in Chrome or Codex's) to look at the live site and check your changes.
