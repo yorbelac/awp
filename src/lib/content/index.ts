@@ -8,49 +8,126 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cacheLife, cacheTag } from "next/cache";
-import { loadFromDatabase } from "./db";
+import { cache } from "react";
+import { loadFromDatabase, loadPostHtml, loadSearchText } from "./db";
 import { localYearMonth, themeExcerpt } from "./format";
 import { variantPaths, withPictures } from "./picture";
-import type { Author, Comment, CommentNode, Media, Post, PostQuery, SiteData, Term } from "./types";
+import type { Author, Comment, CommentNode, Media, Post, PostEntry, PostQuery, SiteData, SiteIndex, SiteSource, Term } from "./types";
 
-export type { Author, Comment, CommentNode, Media, Post, PostQuery, Settings, Term } from "./types";
+export type { Author, Comment, CommentNode, Media, Post, PostEntry, PostQuery, Settings, Term } from "./types";
 
-/**
- * All content, cached until the "content" tag is revalidated (call revalidateTag("content")
- * after changing anything in the database).
- *
- * Reads Postgres when DATABASE_URL is set. Without it, local development falls back to
- * .data/site.json (scripts/extract.mjs); on Vercel a missing DATABASE_URL is an error.
- */
-async function loadSite(): Promise<SiteData> {
-  "use cache";
-  cacheLife("max");
-  cacheTag("content");
+/** The database address, or null to read .data/site.json (local development only). */
+function databaseUrl(): string | null {
   const url = process.env.DATABASE_URL;
-  let site: SiteData;
-  if (url) site = await loadFromDatabase(url);
-  else if (process.env.VERCEL) throw new Error("DATABASE_URL is not set: connect the Neon database to this project.");
-  else site = JSON.parse(await readFile(join(process.cwd(), ".data", "site.json"), "utf8")) as SiteData;
-  // Offer browsers the .avif/.webp copies of images (src/lib/content/picture.ts).
-  const has = variantPaths(site.media);
-  if (has.size > 0) site.posts = site.posts.map((p) => ({ ...p, contentHtml: withPictures(p.contentHtml, has) }));
-  return site;
+  if (!url && process.env.VERCEL) throw new Error("DATABASE_URL is not set: connect the Neon database to this project.");
+  return url || null;
 }
 
-const isPublic = (p: Post) => p.status === "publish";
-const byDateDesc = (a: Post, b: Post) => (b.date ?? "").localeCompare(a.date ?? "");
+async function localSite(): Promise<SiteData> {
+  const site = JSON.parse(await readFile(join(process.cwd(), ".data", "site.json"), "utf8")) as SiteData;
+  return { ...site, posts: site.posts.filter(isPublic) };
+}
+
+/*
+ * The three cached reads below are the only way public pages reach the database. They use
+ * "use cache: remote" because plain "use cache" lives in one server's memory: on Vercel that's
+ * usually empty, so every page render downloaded the content again (December 2026: it used up
+ * Neon's 5 GB in 16 days). The remote cache is shared by all servers. Keep entries small (Vercel's
+ * limit is 2 MB each, and reads are counted per 8 KB), and don't give anything on public pages a
+ * short cacheLife: the whole page then expires with it.
+ *
+ * Entries last until the "content" tag is updated: updateTag("content") in Server Actions, or
+ * scripts/refresh-live.mjs after changing the database directly.
+ */
+
+/** The site index: settings, terms, media, and every public post without its text. */
+const loadSite = cache(async (): Promise<SiteIndex> => {
+  return siteIndex();
+});
+
+async function siteIndex(): Promise<SiteIndex> {
+  "use cache: remote";
+  cacheLife("max");
+  cacheTag("content");
+  const url = databaseUrl();
+  const source: SiteSource = url ? await loadFromDatabase(url) : await localSite();
+  const { settings, authors, categories, tags, media, comments, menu, sidebar } = source;
+  return {
+    settings,
+    authors,
+    categories,
+    tags,
+    media,
+    comments,
+    menu,
+    sidebar,
+    posts: source.posts.map((p) => ({
+      id: p.id,
+      type: p.type,
+      status: p.status,
+      slug: p.slug,
+      title: p.title,
+      titleHtml: p.titleHtml,
+      date: p.date,
+      modified: p.modified,
+      authorId: p.authorId,
+      excerpt: p.excerpt,
+      commentStatus: p.commentStatus,
+      passwordHash: p.passwordHash,
+      categories: p.categories,
+      tags: p.tags,
+      featuredMediaId: p.featuredMediaId,
+      menuOrder: p.menuOrder,
+      excerptHtml: p.passwordHash ? "" : themeExcerpt(p, settings.excerptLength),
+    })),
+  };
+}
+
+/** One post's HTML, offering browsers the .avif/.webp copies of its images (picture.ts). */
+async function postHtml(id: number): Promise<string> {
+  "use cache: remote";
+  cacheLife("max");
+  cacheTag("content");
+  const url = databaseUrl();
+  const html = url ? await loadPostHtml(url, id) : ((await localSite()).posts.find((p) => p.id === id)?.contentHtml ?? "");
+  return withPictures(html, variantPaths((await siteIndex()).media));
+}
+
+/** Post text for search, lowercase, by post id. */
+async function searchText(): Promise<Record<number, string>> {
+  "use cache: remote";
+  cacheLife("max");
+  cacheTag("content");
+  const url = databaseUrl();
+  const rows = url
+    ? await loadSearchText(url)
+    : (await localSite()).posts.filter((p) => !p.passwordHash).map((p) => ({ id: p.id, text: p.contentRaw }));
+  return Object.fromEntries(rows.map((r) => [r.id, r.text.toLowerCase()]));
+}
+
+const isPublic = (p: Pick<Post, "status">) => p.status === "publish";
+const byDateDesc = (a: PostEntry, b: PostEntry) => (b.date ?? "").localeCompare(a.date ?? "");
 
 export type PostSummary = Pick<
-  Post,
-  "id" | "type" | "slug" | "title" | "titleHtml" | "date" | "authorId" | "categories" | "tags" | "featuredMediaId" | "commentStatus"
+  PostEntry,
+  | "id"
+  | "type"
+  | "slug"
+  | "title"
+  | "titleHtml"
+  | "date"
+  | "authorId"
+  | "categories"
+  | "tags"
+  | "featuredMediaId"
+  | "commentStatus"
+  | "excerptHtml"
 > & {
-  /** Excerpt HTML; empty for password-protected posts. */
-  excerptHtml: string;
   isProtected: boolean;
   commentCount: number;
 };
 
-function summarize(site: SiteData, p: Post): PostSummary {
+function summarize(site: SiteIndex, p: PostEntry): PostSummary {
   return {
     id: p.id,
     type: p.type,
@@ -64,7 +141,7 @@ function summarize(site: SiteData, p: Post): PostSummary {
     featuredMediaId: p.featuredMediaId,
     commentStatus: p.commentStatus,
     isProtected: !!p.passwordHash,
-    excerptHtml: p.passwordHash ? "" : themeExcerpt(p, site.settings.excerptLength),
+    excerptHtml: p.excerptHtml,
     commentCount: site.comments.filter((c) => c.postId === p.id).length,
   };
 }
@@ -139,15 +216,14 @@ function searchTerms(s: string): { terms: string[]; count: number } {
 }
 
 /** WordPress search: every term in the title, excerpt or content. */
-function matchesSearch(p: Post, terms: string[]) {
+function matchesSearch(p: PostEntry, text: string, terms: string[]) {
   const t = p.title.toLowerCase();
   const e = p.excerpt.toLowerCase();
-  const c = p.contentRaw.toLowerCase();
-  return terms.every((x) => t.includes(x) || e.includes(x) || c.includes(x));
+  return terms.every((x) => t.includes(x) || e.includes(x) || text.includes(x));
 }
 
 /** WordPress WP_Query::parse_search_order(): lower ranks sort first, then newest first. */
-function searchRank(p: Post, phrase: string, terms: string[], count: number) {
+function searchRank(p: PostEntry, text: string, phrase: string, terms: string[], count: number) {
   const t = p.title.toLowerCase();
   if (count <= 1) return t.includes(terms[0]) ? 0 : 1;
   const sentence = /(?:\s|^)-/.test(phrase) ? null : phrase;
@@ -157,7 +233,7 @@ function searchRank(p: Post, phrase: string, terms: string[], count: number) {
     if (terms.length > 1 && terms.some((x) => t.includes(x))) return 3;
   }
   if (sentence && p.excerpt.toLowerCase().includes(sentence)) return 4;
-  if (sentence && p.contentRaw.toLowerCase().includes(sentence)) return 5;
+  if (sentence && text.includes(sentence)) return 5;
   return 6;
 }
 
@@ -170,8 +246,10 @@ export async function listPosts(query: PostQuery, page: number) {
     // Search covers posts and pages, like WordPress, and (for visitors) skips password-protected ones.
     const phrase = query.search.trim().toLowerCase();
     const { terms, count } = searchTerms(query.search.trim());
-    posts = posts.filter((p) => !p.passwordHash && matchesSearch(p, terms));
-    posts.sort((a, b) => searchRank(a, phrase, terms, count) - searchRank(b, phrase, terms, count) || byDateDesc(a, b));
+    const text = await searchText();
+    const rank = (p: PostEntry) => searchRank(p, text[p.id] ?? "", phrase, terms, count);
+    posts = posts.filter((p) => !p.passwordHash && matchesSearch(p, text[p.id] ?? "", terms));
+    posts.sort((a, b) => rank(a) - rank(b) || byDateDesc(a, b));
   } else {
     posts = posts.filter((p) => p.type === "post");
     if (query.category) {
@@ -221,11 +299,16 @@ export function normalizeSlug(slug: string) {
   }
 }
 
-/** A public post or page by its slug (as it appears in the URL, encoded or not). */
-export async function getEntry(slug: string): Promise<Post | null> {
+/** A public post or page by its slug (as it appears in the URL, encoded or not), without its text. */
+export async function getEntry(slug: string): Promise<PostEntry | null> {
   const site = await loadSite();
   const want = normalizeSlug(slug);
   return site.posts.find((p) => isPublic(p) && normalizeSlug(p.slug) === want) ?? null;
+}
+
+/** The HTML of a public post or page. For protected posts, check the password before showing it. */
+export async function getPostHtml(id: number): Promise<string> {
+  return postHtml(id);
 }
 
 /** A public, unprotected post suitable for featuring on the homepage. */
@@ -244,13 +327,13 @@ export async function getEntrySlugs(): Promise<string[]> {
  * get_adjacent_post with in_same_term on tags), only posts sharing a tag count; a post with
  * no tags gets no links.
  */
-export async function getAdjacent(post: Post) {
+export async function getAdjacent(post: PostEntry) {
   const site = await loadSite();
   const list = site.posts
     .filter((p) => isPublic(p) && p.type === "post" && (p.id === post.id || p.tags.some((t) => post.tags.includes(t))))
     .sort(byDateDesc);
   const i = list.findIndex((p) => p.id === post.id);
-  const pick = (p?: Post) => (p ? { slug: p.slug, titleHtml: p.titleHtml, isProtected: !!p.passwordHash } : null);
+  const pick = (p?: PostEntry) => (p ? { slug: p.slug, titleHtml: p.titleHtml, isProtected: !!p.passwordHash } : null);
   return { previous: pick(list[i + 1]), next: pick(list[i - 1]) };
 }
 
@@ -258,7 +341,7 @@ export async function getAdjacent(post: Post) {
  * "You might also like": up to 3 public posts sharing a category. The theme picks them at random
  * on every visit; this picks a stable shuffle per post so the page can be cached.
  */
-export async function getRelated(post: Post, count = 3) {
+export async function getRelated(post: PostEntry, count = 3) {
   const site = await loadSite();
   const candidates = site.posts.filter(
     (p) => isPublic(p) && p.type === "post" && p.id !== post.id && p.categories.some((c) => post.categories.includes(c)),
@@ -289,22 +372,17 @@ export async function countComments(postId: number) {
   return (await loadSite()).comments.filter((c) => c.postId === postId).length;
 }
 
-/** Which days of a month have public posts, and the nearest months before/after that have any. */
-export async function getCalendar(year: number, month: number) {
+/** Days with public posts, by month ("2026-04" → [3, 17]), for the sidebar calendar. */
+export async function getPostDays(): Promise<Record<string, number[]>> {
   const site = await loadSite();
-  const tz = site.settings.timezone;
-  const dated = site.posts.filter((p) => isPublic(p) && p.type === "post" && p.date).map((p) => ({ p, ...localYearMonth(p.date!, tz) }));
-  const key = (y: number, m: number) => y * 12 + (m - 1);
-  const here = key(year, month);
-  const days = new Map<number, string[]>();
-  for (const d of dated) if (d.year === year && d.month === month) days.set(d.day, [...(days.get(d.day) ?? []), d.p.title]);
-  const before = dated.filter((d) => key(d.year, d.month) < here).sort((a, b) => key(b.year, b.month) - key(a.year, a.month))[0];
-  const after = dated.filter((d) => key(d.year, d.month) > here).sort((a, b) => key(a.year, a.month) - key(b.year, b.month))[0];
-  return {
-    days: Object.fromEntries(days),
-    previous: before ? { year: before.year, month: before.month } : null,
-    next: after ? { year: after.year, month: after.month } : null,
-  };
+  const months: Record<string, number[]> = {};
+  for (const p of site.posts) {
+    if (p.type !== "post" || !p.date) continue;
+    const { year, month, day } = localYearMonth(p.date, site.settings.timezone);
+    const days = (months[`${year}-${String(month).padStart(2, "0")}`] ??= []);
+    if (!days.includes(day)) days.push(day);
+  }
+  return months;
 }
 
 /** Comment count text used by the theme's post meta. */

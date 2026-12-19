@@ -22,8 +22,14 @@ with nothing left unpushed. `AGENTS.md` has the full routine for AI assistants.
 | Database tables | `scripts/db/schema.sql` |
 | Password-protected posts | `src/lib/post-password.ts`, `src/app/(site)/actions.ts` |
 
-- **Content** is loaded whole in one cached query (`src/lib/content/db.ts`); the site is small.
-  After changing content in the database, call `revalidateTag("content")` so pages update.
+- **Content** is read through three cached functions in `src/lib/content/index.ts`: the site index
+  (everything except post text), one post's HTML, and the text for search. They use
+  `"use cache: remote"` (Vercel's shared cache) so the database is only read after a change or a
+  deploy; Neon's free plan allows 5 GB of transfer a month. Don't add a short `cacheLife` to
+  anything on public pages: it makes the whole page expire that often. After changing content in
+  the database, call `revalidateTag("content")` so pages update.
+- **Search** keeps WordPress's addresses (`/?s=words`), which `next.config.ts` sends to
+  `src/app/(site)/search/`, so the front page itself is fully prebuilt.
 - **Media** keeps its WordPress paths (`/wp-content/uploads/2025/04/photo.jpg`). `next.config.ts`
   forwards those URLs to the Blob store named by `MEDIA_ORIGIN`.
 - **Privacy** follows WordPress: only published posts and pages are public. Private posts and

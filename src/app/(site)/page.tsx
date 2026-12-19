@@ -1,14 +1,5 @@
-import { Suspense } from "react";
-import { HomeOrSearch, homeMetadata } from "./home";
+import { Blog } from "./home";
 
-export function generateMetadata({ searchParams }: PageProps<"/">) {
-  return homeMetadata(searchParams, 1);
-}
-
-export default function Home({ searchParams }: PageProps<"/">) {
-  return (
-    <Suspense>
-      <HomeOrSearch searchParams={searchParams} page={1} />
-    </Suspense>
-  );
+export default function Home() {
+  return <Blog page={1} />;
 }

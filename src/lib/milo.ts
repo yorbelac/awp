@@ -39,7 +39,7 @@ export async function readMiloSettings(): Promise<MiloSettings | null> {
 
 /** The chat window's look, or null when Milo is off. Cached until the "milo" tag changes. */
 export async function getMiloPublic(): Promise<MiloPublic | null> {
-  "use cache";
+  "use cache: remote"; // shared by all servers; see src/lib/content/index.ts
   cacheLife("max");
   cacheTag("milo");
   const s = await readMiloSettings();

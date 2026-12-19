@@ -29,6 +29,12 @@ export type Post = {
   menuOrder: number;
 };
 
+/** A post without its text, as kept in the site index (loadSite). */
+export type PostEntry = Omit<Post, "contentRaw" | "contentHtml"> & {
+  /** Excerpt HTML; empty for password-protected posts. */
+  excerptHtml: string;
+};
+
 export type Term = { id: number; name: string; slug: string; description: string; parentId?: number | null };
 
 export type Author = { id: number; name: string; slug: string; description: string; avatar: string };
@@ -94,6 +100,12 @@ export type SiteData = {
   sidebar: SidebarWidget[];
   wpExcerpts?: Record<string, string | null>;
 };
+
+/** What the database returns for the site index: public posts, without their HTML. */
+export type SiteSource = Omit<SiteData, "posts" | "wpExcerpts"> & { posts: Omit<Post, "contentHtml">[] };
+
+/** Everything needed to list and link posts, without the posts' text. */
+export type SiteIndex = Omit<SiteSource, "posts"> & { posts: PostEntry[] };
 
 /** A filter for lists of posts: the blog, archives and search. */
 export type PostQuery = {

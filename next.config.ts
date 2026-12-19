@@ -33,7 +33,11 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return {
-      beforeFiles: [],
+      // WordPress search addresses (/?s=words). Kept apart so the front page can be served ready-made.
+      beforeFiles: [
+        { source: "/", has: [{ type: "query", key: "s" }], destination: "/search/" },
+        { source: "/page/:n(\\d+)/", has: [{ type: "query", key: "s" }], destination: "/search/page/:n/" },
+      ],
       afterFiles: [{ source: "/wp-content/uploads/:path*", destination: `${MEDIA_ORIGIN}/wp-content/uploads/:path*` }],
       fallback: [],
     };

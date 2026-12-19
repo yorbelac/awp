@@ -8,11 +8,12 @@ import {
   getAdjacent,
   getComments,
   getMedia,
+  getPostHtml,
   getRelated,
   getSettings,
   getTags,
   type CommentNode,
-  type Post,
+  type PostEntry,
 } from "@/lib/content";
 import { displayTitleHtml, formatDate, isoLocal } from "@/lib/content/format";
 import { isUnlocked, postpassCookie } from "@/lib/post-password";
@@ -20,7 +21,7 @@ import { href, PostMeta } from "./entries";
 import { Fa, Line } from "./icons";
 import { SubscribeBox, SubscribeModal } from "./subscribe";
 
-function PasswordForm({ post }: { post: Post }) {
+function PasswordForm({ post }: { post: PostEntry }) {
   return (
     <form action={unlockPost} className="post-password-form">
       <input type="hidden" name="slug" value={post.slug} />
@@ -35,13 +36,13 @@ function PasswordForm({ post }: { post: Post }) {
   );
 }
 
-async function Unlocked({ post, children, locked }: { post: Post; children: ReactNode; locked: ReactNode }) {
+async function Unlocked({ post, children, locked }: { post: PostEntry; children: ReactNode; locked: ReactNode }) {
   const jar = await cookies();
   return isUnlocked(post.id, post.passwordHash!, jar.get(postpassCookie(post.id))?.value) ? children : locked;
 }
 
 /** Shows `children` only once the visitor has entered the post's password. Unprotected posts render straight through. */
-function PasswordGate({ post, children, locked }: { post: Post; children: ReactNode; locked: ReactNode }) {
+function PasswordGate({ post, children, locked }: { post: PostEntry; children: ReactNode; locked: ReactNode }) {
   if (!post.passwordHash) return children;
   return (
     <Suspense fallback={locked}>
@@ -50,6 +51,10 @@ function PasswordGate({ post, children, locked }: { post: Post; children: ReactN
       </Unlocked>
     </Suspense>
   );
+}
+
+async function PostText({ id, className }: { id: number; className: string }) {
+  return <div className={className} dangerouslySetInnerHTML={{ __html: await getPostHtml(id) }} />;
 }
 
 async function CommentList({ nodes, depth, tz }: { nodes: CommentNode[]; depth: number; tz: string }) {
@@ -87,7 +92,7 @@ async function CommentList({ nodes, depth, tz }: { nodes: CommentNode[]; depth: 
 }
 
 /** Existing comments, read-only (no reply links, no form), as the theme shows a post with comments closed. */
-async function Comments({ post }: { post: Post }) {
+async function Comments({ post }: { post: PostEntry }) {
   const [tree, count, settings] = await Promise.all([getComments(post.id), countComments(post.id), getSettings()]);
   if (count === 0) return null;
   const title = count === 1 ? "This Post Has One Comment" : `This Post Has ${count} Comments`;
@@ -104,7 +109,7 @@ async function Comments({ post }: { post: Post }) {
   );
 }
 
-async function PostNav({ post }: { post: Post }) {
+async function PostNav({ post }: { post: PostEntry }) {
   const { previous, next } = await getAdjacent(post);
   if (!previous && !next) return null;
   const t = (p: { titleHtml: string; isProtected: boolean }) =>
@@ -138,7 +143,7 @@ async function PostNav({ post }: { post: Post }) {
   );
 }
 
-async function Related({ post }: { post: Post }) {
+async function Related({ post }: { post: PostEntry }) {
   const [related, settings] = await Promise.all([getRelated(post), getSettings()]);
   if (!related.length) return null;
   return (
@@ -170,7 +175,7 @@ async function Related({ post }: { post: Post }) {
 }
 
 /** A single blog post, laid out like the theme's single post template. */
-export async function SinglePost({ post }: { post: Post }) {
+export async function SinglePost({ post }: { post: PostEntry }) {
   const [media, tags, commentCount, settings] = await Promise.all([
     getMedia(post.featuredMediaId),
     getTags(),
@@ -219,7 +224,7 @@ export async function SinglePost({ post }: { post: Post }) {
           </div>
         }
       >
-        <div className="entry-content clr" dangerouslySetInnerHTML={{ __html: post.contentHtml }} />
+        <PostText id={post.id} className="entry-content clr" />
       </PasswordGate>
       {/* Jetpack added these to every post on the WordPress site. */}
       <div className="entry-content clr">
@@ -249,7 +254,7 @@ export async function SinglePost({ post }: { post: Post }) {
 }
 
 /** A WordPress page (no title on this site: the theme's page header is turned off). */
-export async function SinglePage({ post }: { post: Post }) {
+export async function SinglePage({ post }: { post: PostEntry }) {
   return (
     <article className="single-page-article clr">
       <PasswordGate
@@ -260,7 +265,7 @@ export async function SinglePage({ post }: { post: Post }) {
           </div>
         }
       >
-        <div className="entry clr" dangerouslySetInnerHTML={{ __html: post.contentHtml }} />
+        <PostText id={post.id} className="entry clr" />
       </PasswordGate>
       <PasswordGate post={post} locked={null}>
         <Comments post={post} />
